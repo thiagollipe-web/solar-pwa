@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';import {verifiedTravelBudget} from '../src/services/gtsArithmetic.ts';
+import {computeNumbers} from '../src/services/gtsCompute.ts';
+const sample='Je dispose de 300 euros. Le train coûte 86 euros et deux nuits coûtent 72 euros chacune. Combien reste-t-il pour les repas ?';assert.match(verifiedTravelBudget(sample),/reste 70 €/);
+assert.match(verifiedTravelBudget('Budget de 100,50 euros. Le train coûte 20,25 euros et 3 nuits coûtent 30 euros par nuit. Combien reste pour les repas ?'),/manque 9,75 €/);
+for(const text of [sample+' Envoie le résultat par mail.',sample+' Avec 20 euros de taxes.',sample.replace('chacune','au total'),sample.replace('deux nuits','douze nuits'), 'Combien reste pour les repas ?'])assert.equal(verifiedTravelBudget(text),undefined,text);
+const signal=new AbortController().signal;
+assert.equal(computeNumbers({operation:'subtract',values:[300,86,144]},signal).value,'70');
+assert.equal(computeNumbers({operation:'multiply',values:[72,2]},signal).value,'144');
+assert.equal(computeNumbers({operation:'sum',values:[0.1,0.2]},signal).value,'0.3');
+assert.equal(computeNumbers({operation:'multiply',values:[-0.1,0.2]},signal).value,'-0.02');
+assert.throws(()=>computeNumbers({operation:'multiply',values:[2]},signal));
+console.log('PASS calcul exact décimal, montant négatif, refus des tâches composées et des hypothèses ambiguës');

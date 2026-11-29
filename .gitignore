@@ -1,0 +1,12 @@
+node_modules/
+dist/
+src-tauri/target/
+.env
+.env.*
+!.env.example
+output/
+artifacts/
+.DS_Store
+.aider*
+node_modules
+src-tauri/gen/
