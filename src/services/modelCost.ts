@@ -1,0 +1,2 @@
+import type {Model} from '../domain/types.ts';
+export function estimateModelCost(pricing:Model['pricing'],input:number,output:number,cached=0){if(!pricing||![pricing.input,pricing.output,input,output,cached].every(v=>Number.isFinite(v)&&v>=0))return undefined;const cache=Math.min(input,cached);return ((input-cache)*pricing.input+cache*(pricing.cacheRead??pricing.input)+output*pricing.output)/1_000_000;}

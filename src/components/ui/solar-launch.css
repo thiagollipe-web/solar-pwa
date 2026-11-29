@@ -1,0 +1,15 @@
+.solar-launch{position:fixed;inset:0;z-index:10000;background:#000;display:grid;place-items:center;pointer-events:auto}.solar-launch canvas{position:absolute;width:100%;height:100%;z-index:1;background:#000}.solar-launch-fallback{width:132px;height:132px;object-fit:contain}@media(prefers-reduced-motion:reduce){.solar-launch{display:none}}
+
+.solar-transition{position:fixed;inset:0;z-index:10000;overflow:hidden;background:transparent;pointer-events:auto}
+.solar-transition canvas{position:absolute;inset:0;width:100%;height:100%;display:block;background:#050506}
+.solar-transition-half{position:absolute;inset:0;background:transparent;will-change:transform;transform:translate3d(0,0,0)}
+.solar-transition-left{clip-path:polygon(0 0,65% 0,35% 100%,0 100%)}
+.solar-transition-right{clip-path:polygon(65% 0,100% 0,100% 100%,35% 100%)}
+.solar-transition.is-opening{pointer-events:none}
+.solar-transition.is-opening canvas{opacity:0}
+.solar-transition.is-opening .solar-transition-half{background-color:#050506;background-image:var(--solar-code-image);background-size:100% 100%;background-repeat:no-repeat;animation-duration:650ms;animation-timing-function:cubic-bezier(.76,0,.24,1);animation-fill-mode:both}
+.solar-transition.is-opening .solar-transition-left{animation-name:solar-open-left}
+.solar-transition.is-opening .solar-transition-right{animation-name:solar-open-right}
+@keyframes solar-open-left{to{transform:translate3d(-72%,0,0)}}
+@keyframes solar-open-right{to{transform:translate3d(72%,0,0)}}
+@media(prefers-reduced-motion:reduce){.solar-transition{display:none}}
