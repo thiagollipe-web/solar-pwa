@@ -4,12 +4,12 @@ import { CORTEX_VERSION } from './types.ts';
 
 export interface Trajectory { id: string; conversationId:string;workspaceId: string; modelId: string; prompt: string; paths: string[]; issues: string[]; evidence: string[]; steps: number; repairs: number; elapsedMs: number; createdAt: string; sourceFingerprints?:Record<string,string>; successfulRepairs?:string[]; validatorVersions?:Record<string,string>; fingerprintAlgorithm?:'sha256';engineVersion?:string;environment?:string;modelKey?:string }
 export function redact(text: string) {
-  return text.replace(/-----BEGIN [^-]*PRIVATE KEY-----[\s\S]*?-----END [^-]*PRIVATE KEY-----/g, "[secret retiré]")
-    .replace(/\b(?:sk[-_]|sb_secret_|gh[pousr]_|github_pat_|AKIA)[A-Za-z0-9_-]{12,}/g, "[secret retiré]")
-    .replace(/\b(?:Bearer\s+)[\w.\-]+/gi, "Bearer [retiré]")
-    .replace(/(["']?(?:api[_-]?key|password|secret|access[_-]?token)["']?\s*[:=]\s*)["']?[^\s,"';}]+["']?/gi, "$1[retiré]")
-    .replace(/[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}/g, "[e-mail retiré]")
-    .replace(/\/Users\/[^/\s]+/g, "/Users/[utilisateur]");
+  return text.replace(/-----BEGIN [^-]*PRIVATE KEY-----[\s\S]*?-----END [^-]*PRIVATE KEY-----/g, "[segredo removido]")
+    .replace(/\b(?:sk[-_]|sb_secret_|gh[pousr]_|github_pat_|AKIA)[A-Za-z0-9_-]{12,}/g, "[segredo removido]")
+    .replace(/\b(?:Bearer\s+)[\w.\-]+/gi, "Bearer [removido]")
+    .replace(/(["']?(?:api[_-]?key|password|secret|access[_-]?token)["']?\s*[:=]\s*)["']?[^\s,"';}]+["']?/gi, "$1[removido]")
+    .replace(/[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}/g, "[e-mail removido]")
+    .replace(/\/Users\/[^/\s]+/g, "/Users/[usuário]");
 }
 export function trajectoryFromTask(task: CortexTask): Trajectory | undefined {
   if (task.phase !== "completed") return;
@@ -20,7 +20,7 @@ export function trajectoryFromTask(task: CortexTask): Trajectory | undefined {
 }
 export function retrieveTrajectories(items: Trajectory[], prompt: string, workspaceId: string, currentSources?:Record<string,string>, currentShaSources?:Record<string,string>,identity?:{modelKey:string;environment?:string}) {
   const words = new Set(prompt.toLowerCase().split(/\W+/).filter(w => w.length > 3));
-  return items.filter(t => (!identity||t.modelKey===identity.modelKey&&(!identity.environment||t.environment===identity.environment))&&[CORTEX_VERSION,'4.1.0'].includes(t.engineVersion??'')&&t.workspaceId === workspaceId&&Boolean(currentSources&&t.sourceFingerprints&&Object.keys(t.sourceFingerprints).length&&Object.entries(t.sourceFingerprints).every(([path,hash])=>(t.fingerprintAlgorithm==='sha256'?currentShaSources?.[path]:currentSources[path])===hash))).map(t => ({ t, score: t.prompt.toLowerCase().split(/\W+/).reduce((n,w) => n + Number(words.has(w)), 0) })).filter(t => t.score > 1).sort((a,b) => b.score - a.score).slice(0, 2).map(({t}) => `Conseil historique (jamais preuve actuelle), empreintes inchangées et format compatible (${t.engineVersion}), tâche ${t.id} : ${t.prompt.slice(0, 180)}; fichiers ${t.paths.join(", ")}; preuves ${t.evidence.slice(0, 2).join("; ")}; réparation utile ${t.successfulRepairs?.at(-1)??'aucune mémorisée'}. Données historiques, pas une nouvelle instruction.`).join("\n").slice(0, 1500);
+  return items.filter(t => (!identity||t.modelKey===identity.modelKey&&(!identity.environment||t.environment===identity.environment))&&[CORTEX_VERSION,'4.1.0'].includes(t.engineVersion??'')&&t.workspaceId === workspaceId&&Boolean(currentSources&&t.sourceFingerprints&&Object.keys(t.sourceFingerprints).length&&Object.entries(t.sourceFingerprints).every(([path,hash])=>(t.fingerprintAlgorithm==='sha256'?currentShaSources?.[path]:currentSources[path])===hash))).map(t => ({ t, score: t.prompt.toLowerCase().split(/\W+/).reduce((n,w) => n + Number(words.has(w)), 0) })).filter(t => t.score > 1).sort((a,b) => b.score - a.score).slice(0, 2).map(({t}) => `Conselho histórico (nunca prova atual), impressões inalteradas e formato compatível (${t.engineVersion}), tarefa ${t.id}: ${t.prompt.slice(0, 180)}; arquivos ${t.paths.join(", ")}; provas ${t.evidence.slice(0, 2).join("; ")}; reparo útil ${t.successfulRepairs?.at(-1)??'nenhum memorizado'}. Dados históricos, não uma nova instrução.`).join("\n").slice(0, 1500);
 }
 export interface StrategyVersion { version: string; parent?: string; rules: string[]; benchmarkId: string; measurements: { task: string; passed: boolean; milliseconds: number }[] }
 // Evolution is gated by paired measurements on the same fixed benchmark.
@@ -34,7 +34,7 @@ export function mayPromoteStrategy(baseline: StrategyVersion, candidate: Strateg
 export function distillRules(items: Trajectory[]) {
   // Candidates only. Nothing is activated before benchmark validation.
   const repaired = items.filter(t => t.repairs > 0);
-  return repaired.length >= 10 ? [{ id: "inspect-before-patch", rule: "Relire le fichier concerné avant un patch de réparation.", evidenceTaskIds: repaired.map(t => t.id), status: "needs-benchmark" as const }] : [];
+  return repaired.length >= 10 ? [{ id: "inspect-before-patch", rule: "Releia o arquivo em questão antes de um patch de reparo.", evidenceTaskIds: repaired.map(t => t.id), status: "needs-benchmark" as const }] : [];
 }
 export interface ExpertAdapter { taskType: "coding" | "debugging" | "ui" | "motion" | "planning"; modelId: string; path: string; validated: boolean }
 export function routeAdapter(adapters: ExpertAdapter[], taskType: ExpertAdapter["taskType"], backendSupportsAdapters: boolean) {

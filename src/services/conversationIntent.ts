@@ -5,8 +5,8 @@ export function isSocialGreeting(text:string,agentName='Atlas'){
  const value=normalize(text),name=normalize(agentName);
  if(!value||value.length>140)return false;
  const escaped=name.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
- const greeting='(?:salut|bonjour|bonsoir|coucou|hello|hey|hi|yo|bon matin)';
- const checkIn='(?:comment (?:ca va|vas tu|allez vous|tu vas)|ca va(?: bien)?|tu vas bien|how are you)';
+ const greeting='(?:salut|bonjour|bonsoir|coucou|olá|oi|bom dia|boa tarde|boa noite|e aí|hello|hey|hi|yo|bon matin)';
+ const checkIn='(?:comment (?:ca va|vas tu|allez vous|tu vas)|ca va(?: bien)?|tu vas bien|como (?:vai|você está|está você)|tudo bem|como vai|beleza|how are you)';
  const addressee=escaped?`(?: ${escaped})?`:'';
  return new RegExp(`^(?:${greeting}${addressee}(?: ${checkIn})?|${checkIn}${addressee})$`,'u').test(value);
 }

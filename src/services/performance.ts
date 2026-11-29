@@ -33,22 +33,22 @@ export function recommendModels(memory?: number) {
       name: "Solar 4B",
       downloadGB: 2.6,
       memoryGB: 5,
-      use: "Chat rapide et code léger",
-      speed: "Rapide",
+      use: "Chat rápido e código leve",
+      speed: "Rápido",
     },
     {
       name: "Solar 9B",
       downloadGB: 6.6,
       memoryGB: 8,
       use: "Code agentique",
-      speed: "Recommandé pour Solar Chat — projets",
+      speed: "Recomendado para o Solar Chat — projetos",
     },
     {
       name: "Solar 12B",
       downloadGB: 8.1,
       memoryGB: 12,
       use: "Chat multimodal et code",
-      speed: "Recommandé pour Solar Chat — projets",
+      speed: "Recomendado para o Solar Chat — projetos",
     },
   ].filter((m) => !gb || m.memoryGB <= gb * 0.8);
 }

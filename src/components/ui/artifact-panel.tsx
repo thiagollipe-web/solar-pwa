@@ -100,12 +100,12 @@ export function ArtifactPanel({
       <header>
         <div>
           <strong>{artifact.title}</strong>
-          <small>Version {artifact.revision}</small>
+          <small>Versão {artifact.revision}</small>
         </div>
-        <button className="icon-button artifact-expand" aria-label={expanded?"Réduire l’artefact":"Agrandir l’artefact"} aria-pressed={expanded} onClick={()=>setExpanded(!expanded)}>{expanded?<Minimize2 size={18}/>:<Maximize2 size={18}/>}</button>
+        <button className="icon-button artifact-expand" aria-label={expanded?"Reduzir o artefato":"Ampliar o artefato"} aria-pressed={expanded} onClick={()=>setExpanded(!expanded)}>{expanded?<Minimize2 size={18}/>:<Maximize2 size={18}/>}</button>
         <button
           className="icon-button"
-          aria-label="Fermer l’artefact"
+          aria-label="Fechar o artefato"
           onClick={onClose}
         >
           <X size={18} />
@@ -116,7 +116,7 @@ export function ArtifactPanel({
           className="small-button"
           onClick={() => setMode(mode === "edit" ? "preview" : "edit")}
         >
-          {mode === "edit" ? "Aperçu" : "Modifier"}
+          {mode === "edit" ? "Prévia" : "Editar"}
         </button>
         {artifactFormats(artifact).map((f) => (
           <button
@@ -139,13 +139,13 @@ export function ArtifactPanel({
         {mode === "edit" ? (
           <>
             <textarea
-              aria-label="Structure de l’artefact"
+              aria-label="Estrutura do artefato"
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
               spellCheck={false}
             />
             <button className="primary-button" onClick={() => void save()}>
-              Enregistrer les modifications
+              Salvar as modificações
             </button>
           </>
         ) : (
@@ -158,7 +158,7 @@ export function ArtifactPanel({
                 </div>
                 <div className="slide-navigation">
                   <button
-                    aria-label="Diapositive précédente"
+                    aria-label="Slide anterior"
                     disabled={index === 0}
                     onClick={() => setIndex((i) => i - 1)}
                   >
@@ -168,7 +168,7 @@ export function ArtifactPanel({
                     {index + 1} / {artifact.slides!.length}
                   </span>
                   <button
-                    aria-label="Diapositive suivante"
+                    aria-label="Próximo slide"
                     disabled={index === artifact.slides!.length - 1}
                     onClick={() => setIndex((i) => i + 1)}
                   >
@@ -190,7 +190,7 @@ export function ArtifactPanel({
                 ))}
               </>
             )}
-            {artifact.kind === "code" && artifact.language === "html" && <iframe className="artifact-html-preview" title="Aperçu HTML de l’artefact" sandbox="allow-scripts" srcDoc={`<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; connect-src 'none'; form-action 'none'">${artifact.content??""}`}/>}
+            {artifact.kind === "code" && artifact.language === "html" && <iframe className="artifact-html-preview" title="Prévia HTML do artefato" sandbox="allow-scripts" srcDoc={`<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; connect-src 'none'; form-action 'none'">${artifact.content??""}`}/>}
             {artifact.kind === "code" && (
               <>
                 <button
@@ -198,11 +198,11 @@ export function ArtifactPanel({
                   onClick={() =>
                     void navigator.clipboard
                       .writeText(artifact.content ?? "")
-                      .catch(() => setError("Copie indisponible"))
+                      .catch(() => setError("Cópia indisponível"))
                   }
                 >
                   <Copy size={13} />
-                  Copier
+                  Copiar
                 </button>
                 <div className="message-content">
                   <MarkdownMessage
@@ -216,7 +216,7 @@ export function ArtifactPanel({
                   />
                 </div>
                 <textarea
-                  aria-label="Modifier le code"
+                  aria-label="Editar o código"
                   spellCheck={false}
                   value={artifact.content}
                   onChange={(e) => {

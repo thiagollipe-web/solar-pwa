@@ -41,7 +41,7 @@ export function adaptivePolicy(profile:ModelExperience,mode:CortexMode,available
     preferJson:profile.toolFallbacks>0,
     useVision:profile.visionFailures<2||Date.now()-Date.parse(profile.lastVisionFailureAt??profile.updatedAt)>300_000,
     maxFiles:lowMemory?3:fragile?4:wide?12:mode==="fast"?4:7,
-    guidance:fragile?"Les dernières propositions ont échoué : un lot cohérent de deux actions maximum, source et empreinte courantes. Préfère une plage ou un symbole éditable pour réparer un conflit.":`Produis un lot cohérent de ${wide?(window>=32768?8:4):2} actions maximum; évite les lectures ou générations redondantes.`,
+    guidance:fragile?"As últimas propostas falharam: um lote coerente de no máximo duas ações, fonte e impressão atuais. Prefira um intervalo ou um símbolo editável para reparar um conflito.":`Produza um lote coerente de ${wide?(window>=32768?8:4):2} ações no máximo; evite leituras ou gerações redundantes.`,
   };
 }
 export function recordModelError(profile:ModelExperience,kind:ModelErrorKind){

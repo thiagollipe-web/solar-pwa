@@ -34,7 +34,7 @@ export function AtlasChat(props: AtlasChatProps) {
     {props.header??<AtlasHeader mood={mood} open={open} showMascot={props.showMascot} onToggle={() => setOpen(value => !value)}/>}
     {!props.header&&<AtlasSettingsDialog open={open} onClose={() => setOpen(false)} models={props.models} modelId={props.modelId} onModelChange={props.onModelChange} effort={props.effort} onEffortChange={props.onEffortChange} files={props.files} onAddFiles={props.onAddFiles} onRemoveFile={props.onRemoveFile} importing={props.importing}>{props.settingsContent}</AtlasSettingsDialog>}
     {props.error && <div className="atlas-feedback" role="alert">{props.error}</div>}
-    {props.directAttachments&&<input ref={fileInput} type="file" multiple hidden aria-label="Joindre des fichiers" onChange={e=>{props.onAddFiles(Array.from(e.target.files??[]));e.target.value="";}}/>}
+    {props.directAttachments&&<input ref={fileInput} type="file" multiple hidden aria-label="Anexar arquivos" onChange={e=>{props.onAddFiles(Array.from(e.target.files??[]));e.target.value="";}}/>}
     <Composer reply={props.status==="idle"?props.messages.filter(m=>m.role==="atlas"&&!m.error&&!m.streaming&&m.text.trim()).slice(-1).map(m=>({id:m.id,text:m.text}))[0]:undefined} agentName={props.agentName} suggestions={props.suggestions} value={props.draft} onChange={props.onDraftChange} onSend={props.onSend} onOpenContext={() => props.directAttachments?fileInput.current?.click():setOpen(true)} files={props.files} onRemoveFile={props.onRemoveFile} busy={props.status !== "idle"} disabled={props.disabled} initializing={props.initializing} onStop={props.onStop} importing={props.importing}/>
   </section>;
 }

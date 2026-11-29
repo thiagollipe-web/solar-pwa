@@ -12,8 +12,8 @@ export function billingSnapshot(){
 export function verifiedPlan():SolarPlan {const state=billingSnapshot();return state.plan!=='starter'&&(!state.currentPeriodEnd||state.currentPeriodEnd<=Date.now())?'starter':state.plan;}
 export function acceptBillingStatus(status:BillingStatus,scope:string){
  if(scope!==currentAccountScope())return;
- if(!['starter','pro','max'].includes(status.plan)||typeof status.status!=='string'||typeof status.cancelAtPeriodEnd!=='boolean'||(status.currentPeriodEnd!==null&&!Number.isFinite(status.currentPeriodEnd)))throw Error('Réponse d’abonnement invalide.');
- if(status.plan!=='starter'&&(!status.currentPeriodEnd||!status.subscriptionId||!['active','past_due'].includes(status.status)))throw Error('Confirmation d’abonnement invalide.');
+ if(!['starter','pro','max'].includes(status.plan)||typeof status.status!=='string'||typeof status.cancelAtPeriodEnd!=='boolean'||(status.currentPeriodEnd!==null&&!Number.isFinite(status.currentPeriodEnd)))throw Error('Resposta de assinatura inválida.');
+ if(status.plan!=='starter'&&(!status.currentPeriodEnd||!status.subscriptionId||!['active','past_due'].includes(status.status)))throw Error('Confirmação de assinatura inválida.');
  owner=scope;value={...status};window.dispatchEvent(new Event('solar-billing-change'));window.dispatchEvent(new Event('solar-usage-change'));
 }
 export function resetBillingStatus(){owner=currentAccountScope();value=free();window.dispatchEvent(new Event('solar-billing-change'));window.dispatchEvent(new Event('solar-usage-change'));}

@@ -21,7 +21,7 @@ async function write(data: CortexData) {
     await store.set("data",data); await store.save();
   } else localStorage.setItem(scopedKey("solar.cortex.v1"), JSON.stringify(data));
 }
-function mutate(fn: (data: CortexData) => void) { const owner=currentAccountScope(); const next = queue.then(async () => { if(owner!==currentAccountScope())throw Error("Compte Cortex modifié."); const data = await read(); if(owner!==currentAccountScope())throw Error("Compte Cortex modifié."); fn(data); await write(data); }); queue = next.catch(() => {}); return next; }
+function mutate(fn: (data: CortexData) => void) { const owner=currentAccountScope(); const next = queue.then(async () => { if(owner!==currentAccountScope())throw Error("Conta do Cortex modificada."); const data = await read(); if(owner!==currentAccountScope())throw Error("Conta do Cortex modificada."); fn(data); await write(data); }); queue = next.catch(() => {}); return next; }
 export const cortexStore: CortexPersistence & {
   list(conversationId?: string): Promise<CortexTask[]>; clearMemory(): Promise<void>;
   trajectories(): Promise<Trajectory[]>; record(item: Trajectory): Promise<void>;
@@ -46,8 +46,8 @@ export const cortexStore: CortexPersistence & {
   record(item) { return mutate(data => { if(deletedConversations.has(item.conversationId))return;data.trajectories = [...data.trajectories.filter(t => t.id !== item.id), item].slice(-100); }); },
   clearMemory() { return mutate(data => { data.trajectories = []; data.strategies = []; data.modelExperiences=[]; data.activeStrategy = undefined; }); },
   async strategies(){await queue;return (await read()).strategies;},
-  promote(baseline,candidate){if(!mayPromoteStrategy(baseline,candidate))return Promise.reject(new Error("La stratégie n’a pas démontré un gain sans régression sur le benchmark apparié."));return mutate(data=>{data.strategies=[...data.strategies.filter(s=>s.version!==baseline.version&&s.version!==candidate.version),baseline,{...candidate,parent:baseline.version}].slice(-20);data.activeStrategy=candidate.version;});},
-  rollback(version){return mutate(data=>{if(!data.strategies.some(s=>s.version===version))throw new Error("Version de stratégie introuvable.");data.activeStrategy=version;});},
+  promote(baseline,candidate){if(!mayPromoteStrategy(baseline,candidate))return Promise.reject(new Error("A estratégia não demonstrou ganho sem regressão no benchmark pareado."));return mutate(data=>{data.strategies=[...data.strategies.filter(s=>s.version!==baseline.version&&s.version!==candidate.version),baseline,{...candidate,parent:baseline.version}].slice(-20);data.activeStrategy=candidate.version;});},
+  rollback(version){return mutate(data=>{if(!data.strategies.some(s=>s.version===version))throw new Error("Versão de estratégia não encontrada.");data.activeStrategy=version;});},
   async activeRules(){await queue;const data=await read();return data.strategies.find(s=>s.version===data.activeStrategy)?.rules.slice(0,5).join("\n").slice(0,1000)??"";},
   deleteConversation(id) { deletedConversations.add(id);for (const [key,task] of temporary) if (task.conversationId === id) temporary.delete(key); return mutate(data => {const removed=new Set(data.tasks.filter(t=>t.conversationId===id).map(t=>t.id)); data.tasks = data.tasks.filter(t => t.conversationId !== id); data.trajectories = data.trajectories.filter(t => !removed.has(t.id)&&t.conversationId!==id); }); },
 };

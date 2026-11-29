@@ -19,7 +19,7 @@ const emptyStatus = (): OllamaStatus => ({
   models: [],
   loaded_models: [],
   downloaded_models: [],
-  error: "La détection Ollama est disponible dans l’application macOS.",
+  error: "A detecção do Ollama está disponível no aplicativo macOS.",
 });
 
 export function isNativeSolar() {
@@ -32,7 +32,7 @@ export async function inspectOllama(baseUrl: string): Promise<OllamaStatus> {
 }
 
 export async function startOllama() {
-  if (!isNativeSolar()) throw new Error("Le démarrage d’Ollama nécessite l’application macOS.");
+  if (!isNativeSolar()) throw new Error("O início do Ollama exige o aplicativo macOS.");
   await invoke("ollama_start");
 }
 
@@ -43,7 +43,7 @@ type OllamaChatEvent =
   | { type: "done" };
 
 export async function streamNativeOllamaChat(baseUrl: string, payload: unknown, signal: AbortSignal): Promise<Response> {
-  if (!isNativeSolar()) throw new Error("Le transport natif Ollama est disponible dans l’application macOS.");
+  if (!isNativeSolar()) throw new Error("O transporte nativo do Ollama está disponível no aplicativo macOS.");
   if (signal.aborted) throw new DOMException("Requête interrompue", "AbortError");
   const requestId = crypto.randomUUID();
   const encoder = new TextEncoder();

@@ -1,6 +1,6 @@
 import {type CSSProperties,useEffect,useRef} from 'react';
 import type {MascotId} from '../../services/solarAgentStore';
-export const mascots:{id:MascotId;label:string;color:string}[]=[{id:'orbit',label:'Curieux',color:'#161616'},{id:'drop',label:'Éveillé',color:'#f56c5c'},{id:'spark',label:'Malicieux',color:'#9860df'},{id:'pebble',label:'Calme',color:'#139a88'},{id:'petal',label:'Joueur',color:'#dc4c91'}];
+export const mascots:{id:MascotId;label:string;color:string}[]=[{id:'orbit',label:'Curioso',color:'#161616'},{id:'drop',label:'Acordado',color:'#f56c5c'},{id:'spark',label:'Travesso',color:'#9860df'},{id:'pebble',label:'Calmo',color:'#139a88'},{id:'petal',label:'Brincalhão',color:'#dc4c91'}];
 const shapes:Record<Exclude<MascotId,'orbit'>,string>={
  drop:'M32 3C23 3 5 20 5 36a27 27 0 0 0 54 0C59 20 41 3 32 3Z',
  spark:'M32 3C41 3 42 13 49 15C58 17 63 23 59 32C63 41 58 48 49 49C44 58 37 63 29 58C19 62 12 56 12 48C3 44 0 35 6 28C4 18 12 12 20 13C22 6 25 3 32 3Z',

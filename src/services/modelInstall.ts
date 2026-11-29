@@ -31,7 +31,7 @@ export async function pullModel(
   onProgress: (p: PullProgress) => void,
 ) {
   if (!/^[a-zA-Z0-9_.:/-]+$/.test(model) || model.length > 160)
-    throw new Error("Nom de modèle invalide");
+    throw new Error("Nome de modelo inválido");
   let response: Response;
   try {
     response = await providerFetch(ollamaUrl(baseUrl, "/api/pull"), {
@@ -41,11 +41,11 @@ export async function pullModel(
       body: JSON.stringify({ model, stream: true }),
     });
   } catch (reason) {
-    if (signal.aborted) throw new Error("Téléchargement annulé.");
-    throw new Error(`Connexion à Ollama impossible : ${errorText(reason)}`);
+    if (signal.aborted) throw new Error("Download cancelado.");
+    throw new Error(`Conexão com o Ollama impossível: ${errorText(reason)}`);
   }
-  if (!response.ok) throw new Error(`Ollama a refusé le téléchargement (${await responseError(response)}).`);
-  if (!response.body) throw new Error("Ollama n’a pas fourni le flux de progression du téléchargement.");
+  if (!response.ok) throw new Error(`O Ollama recusou o download (${await responseError(response)}).`);
+  if (!response.body) throw new Error("O Ollama não forneceu o fluxo de progresso do download.");
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
   let buffer = "",
@@ -56,7 +56,7 @@ export async function pullModel(
     try { p = JSON.parse(line); }
     catch (reason) { throw new Error(`Flux Ollama illisible : ${errorText(reason)}`); }
     if (p.error) throw new Error(String(p.error));
-    onProgress({ status: String(p.status ?? "Téléchargement…"), ...(typeof (p as { completed?: unknown }).completed === "number" ? { completed: (p as { completed: number }).completed } : {}), ...(typeof (p as { total?: unknown }).total === "number" ? { total: (p as { total: number }).total } : {}) });
+    onProgress({ status: String(p.status ?? "Baixando…"), ...(typeof (p as { completed?: unknown }).completed === "number" ? { completed: (p as { completed: number }).completed } : {}), ...(typeof (p as { total?: unknown }).total === "number" ? { total: (p as { total: number }).total } : {}) });
     if (p.status === "success") success = true;
   };
   try {
@@ -75,7 +75,7 @@ export async function pullModel(
     }
     if (!success)
       throw new Error(
-        "Le téléchargement s’est arrêté avant sa confirmation. Réessaie pour reprendre les couches déjà téléchargées.",
+        "O download parou antes da confirmação. Tente novamente para retomar as camadas já baixadas.",
       );
   } finally {
     await reader.cancel().catch(() => {});

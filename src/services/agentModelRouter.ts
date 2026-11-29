@@ -6,11 +6,11 @@ export interface AgentModelRouting {routes:Partial<Record<AgentTaskClass,string>
  * with the already selected provider; no silent local→cloud transfer. */
 export function routeAgentModel(agent:SolarAgent,providers:Provider[],models:Model[],taskClass:AgentTaskClass='conversation'){
  const provider=providers.find(p=>p.id===agent.providerId&&p.enabled);
- if(!provider)throw Error('Fournisseur de cet agent indisponible.');
+ if(!provider)throw Error('Provedor deste agente indisponível.');
  const requested=agent.modelRouting?.routes[taskClass]??agent.modelId;
  const model=models.find(m=>m.id===requested&&m.providerId===provider.id&&m.enabled&&m.available!==false);
- if(!model)throw Error('Le modèle configuré pour cette tâche est indisponible. Aucun autre fournisseur n’a été utilisé.');
- if(taskClass==='vision'&&!model.capabilities.includes('vision'))throw Error('Le modèle configuré ne prend pas en charge les images. Choisis un modèle de vision.');
+ if(!model)throw Error('O modelo configurado para esta tarefa está indisponível. Nenhum outro provedor foi usado.');
+ if(taskClass==='vision'&&!model.capabilities.includes('vision'))throw Error('O modelo configurado não suporta imagens. Escolha um modelo de visão.');
  return {provider,model,taskClass,routed:model.id!==agent.modelId};
 }
 export function agentTaskClass(prompt:string,hasImages=false):AgentTaskClass{

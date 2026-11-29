@@ -18,7 +18,7 @@ export function regressions(before:CortexCandidate|undefined,after:CortexCandida
 }
 export function evidenceFeedback(checks:CortexVerification[]){
   return checks.filter(check=>check.status!=="passed").slice(0,5).map(check=>{
-    const examples=check.counterexamples?.slice(0,3).join("; ");return `[${key(check)}] ${diagnosticExcerpt(check.output)}${examples?`\nContre-exemples observés : ${examples}`:""}`;
+    const examples=check.counterexamples?.slice(0,3).join("; ");return `[${key(check)}] ${diagnosticExcerpt(check.output)}${examples?`\nContraexemplos observados: ${examples}`:""}`;
   }).join("\n").slice(0,2600);
 }
 export function preserveEvidence(task:CortexTask,candidate:CortexCandidate,enabled:boolean){

@@ -17,7 +17,7 @@ const App=lazy(()=>import.meta.env.VITE_SOLAR_EXPERIENCE==="classic"?import("./u
 async function start(){
  const boot=document.getElementById('root')!;
  const waiting=document.createElement('div');waiting.setAttribute('role','status');waiting.style.cssText='position:fixed;inset:0;display:grid;place-content:center;text-align:center;gap:12px;font:15px -apple-system,system-ui;color:#888;background:#121212';
- const title=document.createElement('strong');title.textContent='Ouverture de Solar…';const hint=document.createElement('span');hint.textContent='Préparation de ton espace…';waiting.append(title,hint);boot.replaceChildren(waiting);
+ const title=document.createElement('strong');title.textContent='Abrindo o Solar…';const hint=document.createElement('span');hint.textContent='Preparando seu espaço…';waiting.append(title,hint);boot.replaceChildren(waiting);
 
  if(new URLSearchParams(location.hash.slice(1)).get("type")==="recovery")sessionStorage.setItem("solar.auth.recovery","true");
  let id:string|undefined;
@@ -32,6 +32,6 @@ async function start(){
    window.addEventListener("load", () => { void navigator.serviceWorker.register("./sw.js").catch(() => {}); });
  }
  authClient?.auth.onAuthStateChange((event,session)=>{if(event==="PASSWORD_RECOVERY")sessionStorage.setItem("solar.auth.recovery","true");if((session?.user.id??undefined)!==id)window.location.reload();});
- createRoot(document.getElementById("root")!).render(<StrictMode><SolarLaunch><Suspense fallback={<div className="app-loading" role="status">Ouverture de Solar…</div>}><App/><WhatsNew/></Suspense></SolarLaunch></StrictMode>);
+ createRoot(document.getElementById("root")!).render(<StrictMode><SolarLaunch><Suspense fallback={<div className="app-loading" role="status">Abrindo o Solar…</div>}><App/><WhatsNew/></Suspense></SolarLaunch></StrictMode>);
 }
-void start().catch(()=>{document.getElementById("root")!.textContent="Impossible d’ouvrir Solar. Recharge l’application pour réessayer.";});
+void start().catch(()=>{document.getElementById("root")!.textContent="Não foi possível abrir o Solar. Recarregue o aplicativo para tentar novamente.";});

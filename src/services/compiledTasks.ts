@@ -15,7 +15,7 @@ export function compileKnownTask(prompt:string,services:string[],tools:CortexPlu
  // A polite greeting before an explicit request must not disable a known read.
  // Only remove the delimited salutation, keeping every task and restriction.
  // The original message is still passed to Cortex and the answer model.
- prompt=prompt.replace(/^\s*(?:salut|bonjour|bonsoir|coucou|hello|hey|hi)[,!.]\s+/iu,'');
+ prompt=prompt.replace(/^\s*(?:salut|bonjour|bonsoir|coucou|olá|oi|bom dia|boa tarde|boa noite|hello|hey|hi)[,!.]\s+/iu,'');
  // These rules select reads, never synthesize answers. All follow-up tools stay
  // available to the model, including pagination, threads and partial bodies.
  if(services[0]==="slack"&&!/\b(?:ne|pas|sans|not|don't|si|if)\b|envoi|publie|supprim/i.test(prompt)){

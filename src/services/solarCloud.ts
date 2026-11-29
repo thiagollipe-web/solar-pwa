@@ -1,7 +1,7 @@
 import type {Model,Provider} from '../domain/types.ts';
 
 export const SOLAR_CLOUD_NAME='Solar Cloud';
-export const SOLAR_CLOUD_BUSY_MESSAGE='Solar est trop occupé pour le moment. Réessaie plus tard.';
+export const SOLAR_CLOUD_BUSY_MESSAGE='O Solar está muito ocupado no momento. Tente novamente mais tarde.';
 const aliases:Readonly<Record<string,string>>={
  'zai-org/GLM-5.3-Flash':'GLM 5.3 Flash',
  'deepseek-ai/DeepSeek-V4-Flash-0731':'DeepSeek V4 Flash',

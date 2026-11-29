@@ -41,7 +41,7 @@ export function SolarCodeTransition({onDone}:{onDone:()=>void}){
   },650),end=window.setTimeout(onDone,1300);
   return()=>{cancelAnimationFrame(raf);clearTimeout(split);clearTimeout(end);window.removeEventListener('resize',resize);};
  },[onDone]);
- return <div ref={transitionRef} className={`solar-transition${opening?' is-opening':''}`} role="status" aria-label="Ouverture de Solar" aria-live="polite">
+ return <div ref={transitionRef} className={`solar-transition${opening?' is-opening':''}`} role="status" aria-label="Abertura do Solar" aria-live="polite">
   <canvas ref={canvasRef} aria-hidden="true"/>
   <div className="solar-transition-half solar-transition-left" aria-hidden="true"/>
   <div className="solar-transition-half solar-transition-right" aria-hidden="true"/>

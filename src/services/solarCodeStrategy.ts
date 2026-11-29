@@ -16,10 +16,10 @@ export function chooseSolarCodeStrategy(input: CodeStrategyInput): { strategy: I
   const eco = input.performanceProfile === "eco";
   const strategy: InternalCodeStrategy = !lowMemory && !eco && complexity >= 4 ? "deep" : complexity <= 1 || eco ? "fast" : "balanced";
   const instruction = strategy === "fast"
-    ? "Stratégie Solar Chat — projets rapide : limite l’inspection aux fichiers concernés, effectue le changement direct et une vérification courte."
+    ? "Estratégia do Solar Chat — projetos rápida: limite a inspeção aos arquivos envolvidos, faça a mudança direta e uma verificação curta."
     : strategy === "deep"
-      ? "Stratégie Solar Chat — projets approfondie : inspecte les contrats liés, découpe les changements en unités, puis vérifie syntaxe, imports, références croisées et cas d’erreur avant correction."
-      : "Stratégie Solar Chat — projets équilibrée : inspecte les fichiers utiles, planifie brièvement, modifie le minimum nécessaire et vérifie les références affectées.";
+      ? "Estratégia do Solar Chat — projetos aprofundada: inspecione os contratos relacionados, divida as mudanças em unidades e depois verifique sintaxe, imports, referências cruzadas e casos de erro antes da correção."
+      : "Estratégia do Solar Chat — projetos equilibrada: inspecione os arquivos úteis, planeje brevemente, modifique o mínimo necessário e verifique as referências afetadas.";
   return { strategy, modelClass, instruction };
 }
 
@@ -50,7 +50,8 @@ export function budgetConversation(messages: Message[], input: { modelName: stri
   const omitted = messages.filter(message => message.role === "user" && !kept.has(message.id)).slice(-12);
   const decisions = messages.filter(message => message.role === "assistant" && !kept.has(message.id)).flatMap(message => message.content.split(/\n/).filter(line => /\b(decision|décision|choisi|convenu|on garde|architecture|fichier|important)\b/i.test(line))).slice(-8);
   const memory = omitted.length || decisions.length
-    ? `Mémoire compacte des échanges précédents (résumé automatique, à vérifier avec la demande actuelle) :\n${[...omitted.map(message => `- Demande : ${message.displayText ?? message.content}`), ...decisions.map(line => `- ${line}`)].map(text => text.slice(0, 220)).join("\n")}`
+    ? `Memória compacta das conversas anteriores (resumo automático, a verificar com a solicitação atual):
+${[...omitted.map(message => `- Solicitação: ${message.displayText ?? message.content}`), ...decisions.map(line => `- ${line}`)].map(text => text.slice(0, 220)).join("\n")}`
     : "";
   return { messages: chronological, memory, budget, modelClass };
 }

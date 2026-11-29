@@ -8,7 +8,7 @@ export function zonedDayBounds(now:Date,zone=Intl.DateTimeFormat().resolvedOptio
  const format=new Intl.DateTimeFormat('en-CA',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit'}),parts=format.formatToParts(now),get=(name:string)=>parts.find(p=>p.type===name)!.value;
  const y=Number(get('year')),m=Number(get('month')),d=Number(get('day'));
  const key=(date:Date)=>{const p=format.formatToParts(date);return ['year','month','day'].map(n=>p.find(x=>x.type===n)!.value).join('-');};
- const first=(day:Date)=>{const target=day.toISOString().slice(0,10),utc=day.getTime();let low=utc-36*3600000,high=utc+36*3600000;while(low<high){const middle=Math.floor((low+high)/2);if(key(new Date(middle))<target)low=middle+1;else high=middle;}if(key(new Date(low))!==target)throw Error('Date locale introuvable dans ce fuseau.');return new Date(low).toISOString();};
+ const first=(day:Date)=>{const target=day.toISOString().slice(0,10),utc=day.getTime();let low=utc-36*3600000,high=utc+36*3600000;while(low<high){const middle=Math.floor((low+high)/2);if(key(new Date(middle))<target)low=middle+1;else high=middle;}if(key(new Date(low))!==target)throw Error('Data local não encontrada neste fuso horário.');return new Date(low).toISOString();};
  return {start:first(new Date(Date.UTC(y,m-1,d))),end:first(new Date(Date.UTC(y,m-1,d+1)))};
 }
 export function compileRoutineTask(kind:RoutineKind|undefined,tools:CortexPluginTool[],workspace?:AgentWorkspace,now=new Date(),timezone?:string):CompiledWorkflow|undefined{

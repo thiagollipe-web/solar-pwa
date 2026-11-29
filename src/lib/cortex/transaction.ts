@@ -10,11 +10,11 @@ export async function assertCurrentSources(project: AgentProject, changes: Agent
   for (const change of changes) {
     signal.throwIfAborted();
     if (change.created) {
-      if (project.files.includes(change.path)) throw Error(`${change.path} existe maintenant dans le projet. La création proposée doit être réexaminée.`);
+      if (project.files.includes(change.path)) throw Error(`${change.path} agora existe no projeto. A criação proposta deve ser reexaminada.`);
       continue;
     }
     const current = await project.readFile(change.path, signal);
-    if (current !== change.before) throw Error(`${change.path} a changé sur disque (#${sourceHash(current)}). Transaction suspendue; les modifications externes sont préservées.`);
+    if (current !== change.before) throw Error(`${change.path} mudou no disco (#${sourceHash(current)}). Transação suspensa; as modificações externas são preservadas.`);
   }
 }
 

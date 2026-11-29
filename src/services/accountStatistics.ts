@@ -15,5 +15,5 @@ export function accountStatistics(events:UsageEvent[],missions:AgentMission[],no
  const durations=missions.filter(m=>m.status==='completed'&&Date.parse(m.updatedAt)<=now).map(m=>m.usage?.elapsedMs).filter((n):n is number=>typeof n==='number'&&Number.isFinite(n)&&n>=0);
  return {total,peak:Math.max(0,...days.values()),longestTaskMs:durations.length?Math.max(...durations):undefined,longestStreak:longest,currentStreak:current};
 }
-export const compactTokens=(n:number)=>new Intl.NumberFormat('fr-FR',{notation:n>=10000?'compact':'standard',maximumFractionDigits:1}).format(n);
+export const compactTokens=(n:number)=>new Intl.NumberFormat('pt-BR',{notation:n>=10000?'compact':'standard',maximumFractionDigits:1}).format(n);
 export function taskDuration(ms:number|undefined){if(ms===undefined)return '—';const seconds=Math.round(ms/1000);if(seconds<60)return `${seconds} s`;const minutes=Math.floor(seconds/60);return minutes<60?`${minutes} min`:`${Math.floor(minutes/60)} h${minutes%60?` ${minutes%60} min`:''}`;}

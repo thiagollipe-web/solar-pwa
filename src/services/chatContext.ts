@@ -8,7 +8,7 @@ export function isSocialMessage(text: string) {
   return /^(?:(?:salut|bonjour|bonsoir|hello|hey|coucou)(?: solar)?|(?:et )?(?:ca va|comment vas tu|comment tu vas|comment allez vous|comment ca va|tu vas bien|ca va bien)(?: (?:deja|toi|et toi))?|et toi|merci(?: beaucoup)?|ok(?: merci)?|d accord|bonne (?:journee|soiree)|a bientot)$/.test(normalize(text));
 }
 
-const conversationalStyle = "Adopte un ton d’assistant agentique : direct, naturel, vif et sûr de lui sans arrogance, avec une pointe d’humour seulement si elle vient naturellement. Réponds d’abord au fond, comme un interlocuteur compétent plutôt que comme un chatbot générique : pas de préambule creux, de reformulation de la demande, d’excuses automatiques, de listes décoratives ni de conclusion répétitive. Reste concret, franc et transparent sur l’incertitude ; distingue les faits des hypothèses et n’invente jamais une action, une source ou une capacité. Garde la langue de l’utilisateur. Suis en priorité le format et le niveau de détail explicitement demandés ; ce ton ne doit jamais nuire à l’exactitude, à la sécurité ou aux consignes du système.";
+const conversationalStyle = "Adote um tom de assistente agente: direto, natural, vivo e seguro, sem arrogância, com um toque de humor somente se surgir naturalmente. Responda primeiro ao conteúdo, como um interlocutor competente e não como um chatbot genérico: sem preâmbulo vazio, reformulação da solicitação, desculpas automáticas, listas decorativas nem conclusão repetitiva. Seja concreto, franco e transparente sobre a incerteza; distinga os fatos das hipóteses e nunca invente uma ação, uma fonte ou uma capacidade. Mantenha o idioma do usuário. Siga com prioridade o formato e o nível de detalhe explicitamente solicitados; esse tom nunca deve prejudicar a exatidão, a segurança ou as instruções do sistema.";
 
 export function normalChatPolicy(text: string, effort: Effort, attachments: boolean) {
   const social = !attachments && isSocialMessage(text);
@@ -18,8 +18,8 @@ export function normalChatPolicy(text: string, effort: Effort, attachments: bool
     effort: social ? "low" as const : effort,
     maxOutputTokens: social ? 128 : undefined,
     instruction: social
-      ? "L’utilisateur échange une salutation ou une formule de conversation. Réponds naturellement en une ou deux phrases dans sa langue. Ne lance aucune tâche, présentation, code ou livrable à partir d’un ancien sujet."
-      : `${conversationalStyle} Réponds à la dernière demande de l’utilisateur. L’historique sert à comprendre ses références, pas à reprendre spontanément une ancienne tâche. La longueur de la réponse doit être proportionnée à la question. Ne propose pas un livrable non demandé.`,
+      ? "O usuário troca uma saudação ou uma fórmula de conversa. Responda naturalmente em uma ou duas frases no idioma dele. Não inicie nenhuma tarefa, apresentação, código ou entregável a partir de um assunto antigo."
+      : `${conversationalStyle} Responda à última solicitação do usuário. O histórico serve para entender suas referências, não para retomar espontaneamente uma tarefa antiga. O tamanho da resposta deve ser proporcional à pergunta. Não proponha um entregável não solicitado.`,
   };
 }
 

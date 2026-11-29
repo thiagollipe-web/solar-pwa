@@ -10,10 +10,10 @@ export class ProviderError extends Error {
   constructor(message: string, code: "invalid-url" | "unauthorized" | "unavailable" | "invalid-response") { super(message); this.code = code; }
 }
 export function validateProviderInput(name: string, baseUrl: string, secret: string, protocol: Provider["protocol"] = "openai-compatible") {
-  if (!name.trim()) return "Donne un nom au fournisseur.";
-  try { const url = new URL(baseUrl); if (!["http:", "https:"].includes(url.protocol)) return "L’URL doit commencer par http:// ou https://."; }
-  catch { return "L’URL de base n’est pas valide."; }
-  if (protocol !== "ollama" && protocol !== "maritaca-proxy" && !secret.trim()) return "La clé API est obligatoire.";
+  if (!name.trim()) return "Dê um nome ao provedor.";
+  try { const url = new URL(baseUrl); if (!["http:", "https:"].includes(url.protocol)) return "A URL deve começar com http:// ou https://."; }
+  catch { return "A URL base não é válida."; }
+  if (protocol !== "ollama" && protocol !== "maritaca-proxy" && !secret.trim()) return "A chave de API é obrigatória.";
   return null;
 }
 // Maritaca via proxy Brittech : la clé reste sur le serveur, le test de
@@ -23,13 +23,13 @@ async function checkMaritacaProxyHealth(provider: Provider): Promise<void> {
   try {
     health = await providerFetch(`${provider.baseUrl.replace(/\/$/, "")}/health`, { signal: AbortSignal.timeout(15000) });
   } catch {
-    throw new ProviderError("Le proxy Maritaca ne répond pas. Vérifie ta connexion puis réessaie.", "unavailable");
+    throw new ProviderError("O proxy da Maritaca não responde. Verifique sua conexão e tente novamente.", "unavailable");
   }
-  if (!health.ok) throw new ProviderError(`Le proxy Maritaca a répondu ${health.status}.`, "unavailable");
+  if (!health.ok) throw new ProviderError(`O proxy da Maritaca respondeu ${health.status}.`, "unavailable");
   let payload: { ok?: unknown; chavesConfiguradas?: unknown };
-  try { payload = await health.json() as typeof payload; } catch { throw new ProviderError("La réponse du proxy Maritaca est invalide.", "invalid-response"); }
+  try { payload = await health.json() as typeof payload; } catch { throw new ProviderError("A resposta do proxy da Maritaca é inválida.", "invalid-response"); }
   if (!payload.ok || !(Array.isArray(payload.chavesConfiguradas) && payload.chavesConfiguradas.includes("maritaca"))) {
-    throw new ProviderError("Le proxy répond, mais la clé Maritaca n’y est pas configurée.", "unavailable");
+    throw new ProviderError("O proxy responde, mas a chave da Maritaca não está configurada nele.", "unavailable");
   }
 }
 const isGonkaRouter = (provider: Provider) => {
@@ -52,13 +52,13 @@ async function requestModels(provider: Provider, secret: string, signal?: AbortS
   let response: Response;
   const apiKey = secret.trim();
   try { response = await providerFetch(endpoint(provider), { headers: { ...(apiKey ? { Authorization: `Bearer ${apiKey}`, "x-api-key": apiKey } : {}), Accept: "application/json",...(provider.protocol==="anthropic"?{"anthropic-version":"2023-06-01"}:{}) }, signal: signal ?? AbortSignal.timeout(15000) }); }
-  catch (error) { if(signal?.aborted)throw error;if(isSolarCloudProvider(provider))throw new ProviderError(SOLAR_CLOUD_BUSY_MESSAGE,"unavailable");const detail = error instanceof Error && error.message ? ` Détail : ${error.message}` : ""; throw new ProviderError(`Connexion au fournisseur impossible. Vérifie l’URL et l’état du service.${detail}`, "unavailable"); }
+  catch (error) { if(signal?.aborted)throw error;if(isSolarCloudProvider(provider))throw new ProviderError(SOLAR_CLOUD_BUSY_MESSAGE,"unavailable");const detail = error instanceof Error && error.message ? ` Detalhe: ${error.message}` : ""; throw new ProviderError(`Conexão com o provedor impossível. Verifique a URL e o estado do serviço.${detail}`, "unavailable"); }
   if(isSolarCloudProvider(provider)&&solarCloudBusyStatus(response.status))throw new ProviderError(SOLAR_CLOUD_BUSY_MESSAGE,"unavailable");
-  if (response.status === 401 || response.status === 403) throw new ProviderError("La clé API a été refusée par le fournisseur.", "unauthorized");
-  if (!response.ok) throw new ProviderError(`L’endpoint /models a répondu ${response.status}.`, "unavailable");
-  let payload: unknown; try { payload = await response.json(); } catch { throw new ProviderError("La réponse /models n’est pas un JSON valide.", "invalid-response"); }
+  if (response.status === 401 || response.status === 403) throw new ProviderError("A chave de API foi recusada pelo provedor.", "unauthorized");
+  if (!response.ok) throw new ProviderError(`O endpoint /models respondeu ${response.status}.`, "unavailable");
+  let payload: unknown; try { payload = await response.json(); } catch { throw new ProviderError("A resposta /models não é um JSON válido.", "invalid-response"); }
   const rows = Array.isArray(payload) ? payload : (provider.protocol === "ollama" ? (payload as { models?: unknown })?.models : (payload as { data?: unknown })?.data);
-  if (!Array.isArray(rows)) throw new ProviderError("La réponse /models ne contient pas de liste de modèles.", "invalid-response");
+  if (!Array.isArray(rows)) throw new ProviderError("A resposta /models não contém uma lista de modelos.", "invalid-response");
   return rows.flatMap((item) => {
     const data=typeof item==='object'&&item!==null?item as Record<string,unknown>:{};
     const id=typeof item==='string'?item:provider.protocol==='ollama'?data.name:data.id;
@@ -68,10 +68,10 @@ async function requestModels(provider: Provider, secret: string, signal?: AbortS
     const context=Number((data.limit as {context?:number}|undefined)?.context??data.context_window??data.context_length??data.max_context_length??data.max_context_tokens??data.max_model_len??data.max_input_tokens??(data.top_provider as {context_length?:number}|undefined)?.context_length);
     const maxOutput=Number((data.limit as {output?:number}|undefined)?.output??data.max_output_tokens??(data.top_provider as {max_completion_tokens?:number}|undefined)?.max_completion_tokens);
     const rates=data.pricing as {prompt?:string;completion?:string;input_cache_read?:string}|undefined;const inputPrice=Number(rates?.prompt),outputPrice=Number(rates?.completion);
-    return [modelWithProviderLimits({...(Number.isFinite(inputPrice)&&inputPrice>=0&&Number.isFinite(outputPrice)&&outputPrice>=0?{pricing:{input:inputPrice*1e6,output:outputPrice*1e6,cacheRead:rates?.input_cache_read?Number(rates.input_cache_read)*1e6:undefined,source:'Fournisseur'}}:{}),id:`${provider.id}:${id}`,providerId:provider.id,providerModelId:id,name:id,capabilities:exposed,...(Number.isInteger(maxOutput)&&Number(maxOutput)>0?{maxOutputTokens:Number(maxOutput)}:{}),...(Number.isInteger(context)&&Number(context)>=1024?{contextWindow:Number(context),contextSource:"provider" as const}:{}),...(provider.protocol==='ollama'&&typeof data.size==='number'?{sizeBytes:data.size}:{}),source:'remote' as const,enabled:true},provider)];
+    return [modelWithProviderLimits({...(Number.isFinite(inputPrice)&&inputPrice>=0&&Number.isFinite(outputPrice)&&outputPrice>=0?{pricing:{input:inputPrice*1e6,output:outputPrice*1e6,cacheRead:rates?.input_cache_read?Number(rates.input_cache_read)*1e6:undefined,source:'Provedor'}}:{}),id:`${provider.id}:${id}`,providerId:provider.id,providerModelId:id,name:id,capabilities:exposed,...(Number.isInteger(maxOutput)&&Number(maxOutput)>0?{maxOutputTokens:Number(maxOutput)}:{}),...(Number.isInteger(context)&&Number(context)>=1024?{contextWindow:Number(context),contextSource:"provider" as const}:{}),...(provider.protocol==='ollama'&&typeof data.size==='number'?{sizeBytes:data.size}:{}),source:'remote' as const,enabled:true},provider)];
   });
 }
 export const providerApi = {
-  async test(provider: Provider, vault: SecretVault) { if(provider.protocol==='maritaca-proxy'){await checkMaritacaProxyHealth(provider);return;} if(provider.protocol==='opencode'){await (await import('./opencodeRuntime'))[provider.id==='runtime:chatgpt'?'syncChatGPT':'syncOpenCode']();return;} const secret = provider.protocol === "ollama" ? null : await vault.get(provider.secretRef); if (!secret && provider.protocol !== "ollama") throw new ProviderError("Aucune clé API enregistrée pour ce fournisseur.", "unauthorized"); await requestModels(provider, secret ?? ""); },
-  async discoverModels(provider: Provider, vault: SecretVault, signal?: AbortSignal) { if(provider.protocol==='opencode')return (await import('./opencodeRuntime'))[provider.id==='runtime:chatgpt'?'syncChatGPT':'syncOpenCode'](); const secret = provider.protocol === "ollama" || provider.protocol === "maritaca-proxy" ? null : await vault.get(provider.secretRef); if (!secret && provider.protocol !== "ollama" && provider.protocol !== "maritaca-proxy") throw new ProviderError("Aucune clé API enregistrée pour ce fournisseur.", "unauthorized"); return requestModels(provider, secret ?? "", signal); }
+  async test(provider: Provider, vault: SecretVault) { if(provider.protocol==='maritaca-proxy'){await checkMaritacaProxyHealth(provider);return;} if(provider.protocol==='opencode'){await (await import('./opencodeRuntime'))[provider.id==='runtime:chatgpt'?'syncChatGPT':'syncOpenCode']();return;} const secret = provider.protocol === "ollama" ? null : await vault.get(provider.secretRef); if (!secret && provider.protocol !== "ollama") throw new ProviderError("Nenhuma chave de API registrada para este provedor.", "unauthorized"); await requestModels(provider, secret ?? ""); },
+  async discoverModels(provider: Provider, vault: SecretVault, signal?: AbortSignal) { if(provider.protocol==='opencode')return (await import('./opencodeRuntime'))[provider.id==='runtime:chatgpt'?'syncChatGPT':'syncOpenCode'](); const secret = provider.protocol === "ollama" || provider.protocol === "maritaca-proxy" ? null : await vault.get(provider.secretRef); if (!secret && provider.protocol !== "ollama" && provider.protocol !== "maritaca-proxy") throw new ProviderError("Nenhuma chave de API registrada para este provedor.", "unauthorized"); return requestModels(provider, secret ?? "", signal); }
 };

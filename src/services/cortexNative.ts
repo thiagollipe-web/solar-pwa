@@ -22,20 +22,20 @@ export async function cortexSemantic(token:string,paths:string[],changes:AgentFi
 }
 
 export async function cortexCheck(token: string, changes: AgentFileChange[], signal: AbortSignal, taskId: string, capture=false, temporal=false, reference?:string, options?:InspectionOptions): Promise<CortexVerification[]> {
-  if (!isNativeSolar()) return [{ type: "build", success: false, status: "unavailable", output: "La compilation de projet nécessite Solar pour macOS." }];
+  if (!isNativeSolar()) return [{ type: "build", success: false, status: "unavailable", output: "A compilação de projeto exige o Solar para macOS." }];
   const { invoke } = await import("@tauri-apps/api/core"); const requestId = crypto.randomUUID();
   const abort = () => { void invoke("cortex_cancel", { requestId }); }; signal.throwIfAborted(); signal.addEventListener("abort",abort,{once:true});
   try { return await abortableInvoke(invoke("cortex_check", { token, changes, requestId, taskId, capture: capture||Boolean(options), temporal: temporal||Boolean(options?.timeline), reference, options }),signal); } finally { signal.removeEventListener("abort",abort); }
 }
 export async function cortexRender(html: string, times: number[], signal: AbortSignal, reference?: string, options?:InspectionOptions): Promise<RenderReport> {
-  if (!isNativeSolar()) return { supported: false, frames: [], errors: ["Capture native indisponible dans l’aperçu web."], width: 1280, height: 800 };
+  if (!isNativeSolar()) return { supported: false, frames: [], errors: ["Captura nativa indisponível na prévia web."], width: 1280, height: 800 };
   const { invoke } = await import("@tauri-apps/api/core"); const requestId = crypto.randomUUID();
   const abort = () => { void invoke("cortex_cancel", { requestId }); }; signal.throwIfAborted(); signal.addEventListener("abort",abort,{once:true});
   try { return await abortableInvoke(invoke("cortex_render", { html, times, requestId, reference, options }),signal); } finally { signal.removeEventListener("abort",abort); }
 }
 export async function cortexAnalyzeReference(image:string,signal:AbortSignal){
   const measured=(await cortexRender('',[0],signal,image,{referenceOnly:true})).referenceAnalysis;
-  if(!measured)throw Error('Image de référence indisponible ou illisible dans le moteur WebKit.');
+  if(!measured)throw Error('Imagem de referência indisponível ou ilegível no motor WebKit.');
   return measured;
 }
 function abortableInvoke<T>(operation:Promise<T>,signal:AbortSignal):Promise<T>{

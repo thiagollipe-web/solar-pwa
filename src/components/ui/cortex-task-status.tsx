@@ -9,8 +9,8 @@ export function CortexTaskStatus({ id, revision, phase, busy, resume }: { id:str
   const detail=task?.events.at(-1)?.detail;
   const minutes=task?.elapsedMs ? Math.floor(task.elapsedMs/60_000) : 0;
   return <div className="cortex-task-status">
-    {task&&<p className="cortex-task-meta" aria-live="polite">{detail ?? "Cortex prépare la tâche"} · {task.generations} génération{task.generations>1?"s":""}{minutes?` · ${minutes} min` : ""}</p>}
-    {!busy&&phase!=="completed"&&<Button variant="outline" className="small-button" onClick={resume}>Reprendre Cortex</Button>}
-    {Boolean(best?.checks.length)&&<details><summary>Vérifications Cortex</summary><ul>{best!.checks.map((check,i)=><li key={i}><span>{check.status==="passed"?"Réussi":check.status==="failed"?"Échec":"Non effectué"} · {check.type}</span><p>{check.output}</p></li>)}</ul></details>}
+    {task&&<p className="cortex-task-meta" aria-live="polite">{detail ?? "O Cortex prepara a tarefa"} · {task.generations} génération{task.generations>1?"s":""}{minutes?` · ${minutes} min` : ""}</p>}
+    {!busy&&phase!=="completed"&&<Button variant="outline" className="small-button" onClick={resume}>Retomar o Cortex</Button>}
+    {Boolean(best?.checks.length)&&<details><summary>Verificações Cortex</summary><ul>{best!.checks.map((check,i)=><li key={i}><span>{check.status==="passed"?"Concluído":check.status==="failed"?"Falha":"Não realizado"} · {check.type}</span><p>{check.output}</p></li>)}</ul></details>}
   </div>;
 }

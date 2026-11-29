@@ -4,6 +4,6 @@ export const isAgentName=(value:string)=>/^[\p{L}]{4,7}$/u.test(value)&&!['atlas
 export function agentName(value:string,used:Set<string>){
  const candidate=value.trim();
  const name=isAgentName(candidate)&&!used.has(candidate.toLocaleLowerCase())?candidate:AGENT_NAMES.find(n=>!used.has(n.toLocaleLowerCase()));
- if(!name)throw Error('Choisis un prénom court disponible pour ce nouvel agent.');
+ if(!name)throw Error('Escolha um nome curto disponível para este novo agente.');
  used.add(name.toLocaleLowerCase());return name;
 }

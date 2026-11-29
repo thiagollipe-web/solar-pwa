@@ -27,7 +27,7 @@ export class PatchConflictError extends Error {
   readonly matches: number;
   readonly currentHash: string;
   constructor(path: string, matches: number, currentHash: string) {
-    super(`Le patch de ${path} doit correspondre une seule fois au texte existant (${matches === 0 ? "texte absent" : `${matches} occurrences`}, source #${currentHash}).`);
+    super(`O patch de ${path} deve corresponder uma única vez ao texto existente (${matches === 0 ? "texto ausente" : `${matches} ocorrências`}, fonte #${currentHash}).`);
     this.name = "PatchConflictError";
     this.path=path;this.matches=matches;this.currentHash=currentHash;
   }
@@ -101,23 +101,23 @@ function stripTrailingCommas(source: string) {
 }
 
 export function parseAgentResponse(raw: string, options: { advisoryValidation?:boolean } = {}): AgentActionResponse {
-  if (raw.length > 600_000) throw new Error("Réponse structurée trop volumineuse.");
+  if (raw.length > 600_000) throw new Error("Resposta estruturada volumosa demais.");
   const source = stripFence(raw);
   let data: unknown;
   try { data = JSON.parse(source); }
-  catch { try { data = JSON.parse(stripTrailingCommas(source)); } catch { throw new Error("JSON d’actions invalide : régénération structurée nécessaire."); } }
-  if (!data || typeof data !== "object" || Array.isArray(data)) throw new Error("Réponse d’actions invalide.");
+  catch { try { data = JSON.parse(stripTrailingCommas(source)); } catch { throw new Error("JSON de ações inválido: regeneração estruturada necessária."); } }
+  if (!data || typeof data !== "object" || Array.isArray(data)) throw new Error("Resposta de ações inválida.");
   const value = data as Record<string, unknown>;
   const unexpected=Object.keys(value).filter(key=>!["actions","finalMessage","diagnosis","validation"].includes(key));
-  if(unexpected.length)throw Error(`Champ inattendu dans la réponse d’actions : ${unexpected.slice(0,4).join(', ').slice(0,160)}. Champs autorisés : actions, finalMessage, diagnosis, validation. Renvoie uniquement le JSON du schéma sans ajouter d'explication.`);
-  if (!Array.isArray(value.actions) || value.actions.length > 8 || (value.finalMessage !== undefined && typeof value.finalMessage !== "string") || (value.diagnosis!==undefined&&typeof value.diagnosis!=="string")) throw new Error("Schéma d’actions invalide.");
+  if(unexpected.length)throw Error(`Campo inesperado na resposta de ações: ${unexpected.slice(0,4).join(', ').slice(0,160)}. Campos permitidos: actions, finalMessage, diagnosis, validation. Envie apenas o JSON do esquema, sem acrescentar explicação.`);
+  if (!Array.isArray(value.actions) || value.actions.length > 8 || (value.finalMessage !== undefined && typeof value.finalMessage !== "string") || (value.diagnosis!==undefined&&typeof value.diagnosis!=="string")) throw new Error("Esquema de ações inválido.");
   const actions = value.actions.map((entry): AgentAction => {
-    if (!entry || typeof entry !== "object" || Array.isArray(entry)) throw new Error("Action invalide.");
+    if (!entry || typeof entry !== "object" || Array.isArray(entry)) throw new Error("Ação inválida.");
     const action = entry as Record<string, unknown>;
     const fields:Record<string,string[]>={readContext:['id','start','end'],readFile:["path"],searchCode:["query"],patchFile:["path","oldText","newText"],createFile:["path","content"],replaceFile:["path","content"],replaceSymbol:["path","symbol","content","sourceHash"],runCommand:["command"],runTests:["target"],runBuild:[],runCheck:["identifier"],renderPreview:["path"],inspectRender:["path"],finish:["message"],searchSymbol:["query"],readSymbol:["symbolId"],readFileRange:["path","start","end"],replaceRange:["path","start","end","content","sourceHash"],patchStyle:["path","selector","changes","sourceHash"],applyPatch:["path","oldText","newText"],inspectUI:["path","viewport"],inspectMotion:["path","timeline","selector"]};
-    if(typeof action.type!=="string"||!fields[action.type]||Object.keys(action).some(key=>key!=="type"&&!fields[action.type as string].includes(key)))throw Error("Type d’action ou champ non autorisé.");
-    const text = (name: string) => { if (typeof action[name] !== "string") throw new Error(`Champ ${name} manquant dans l’action.`); return action[name] as string; };
-    const integer = (name:string) => { if(!Number.isInteger(action[name]))throw Error(`Champ ${name} doit être entier.`);return action[name] as number; };
+    if(typeof action.type!=="string"||!fields[action.type]||Object.keys(action).some(key=>key!=="type"&&!fields[action.type as string].includes(key)))throw Error("Tipo de ação ou campo não permitido.");
+    const text = (name: string) => { if (typeof action[name] !== "string") throw new Error(`Campo ${name} ausente na ação.`); return action[name] as string; };
+    const integer = (name:string) => { if(!Number.isInteger(action[name]))throw Error(`Campo ${name} deve ser inteiro.`);return action[name] as number; };
     switch (action.type) {
       case 'readContext': return {type:'readContext',id:text('id'),...(action.start!==undefined?{start:integer('start')}:{}),...(action.end!==undefined?{end:integer('end')}:{})};
       case "searchSymbol": return {type:"searchSymbol",query:text("query")};
@@ -125,7 +125,7 @@ export function parseAgentResponse(raw: string, options: { advisoryValidation?:b
       case "readFileRange": return {type:"readFileRange",path:text("path"),start:integer("start"),end:integer("end")};
       case "replaceRange": return {type:"replaceRange",path:text("path"),start:integer("start"),end:integer("end"),content:text("content"),sourceHash:text("sourceHash")};
       case "patchStyle": {
-        if(!action.changes||typeof action.changes!=="object"||Array.isArray(action.changes)||!Object.values(action.changes).every(value=>typeof value==="string"))throw Error("Propriétés CSS invalides.");
+        if(!action.changes||typeof action.changes!=="object"||Array.isArray(action.changes)||!Object.values(action.changes).every(value=>typeof value==="string"))throw Error("Propriedades CSS inválidas.");
         return {type:"patchStyle",path:text("path"),selector:text("selector"),changes:action.changes as Record<string,string>,sourceHash:text("sourceHash")};
       }
       case "applyPatch": return {type:"applyPatch",path:text("path"),oldText:text("oldText"),newText:text("newText")};
@@ -139,18 +139,18 @@ export function parseAgentResponse(raw: string, options: { advisoryValidation?:b
       case "runTests": return {type:"runCheck",identifier:"tests"};
       case "runBuild": return {type:"runCheck",identifier:"build"};
       case "inspectUI": {
-        const view=action.viewport as Record<string,unknown>;if(!view||!Number.isInteger(view.width)||!Number.isInteger(view.height))throw Error("Viewport invalide.");
+        const view=action.viewport as Record<string,unknown>;if(!view||!Number.isInteger(view.width)||!Number.isInteger(view.height))throw Error("Viewport inválida.");
         return {type:"inspectUI",path:text("path"),viewport:{width:view.width as number,height:view.height as number}};
       }
       case "inspectMotion": {
-        if(!Array.isArray(action.timeline)||!action.timeline.every(value=>typeof value==="number"&&Number.isFinite(value)))throw Error("Timeline invalide.");
+        if(!Array.isArray(action.timeline)||!action.timeline.every(value=>typeof value==="number"&&Number.isFinite(value)))throw Error("Timeline inválida.");
         return {type:"inspectMotion",path:text("path"),timeline:action.timeline as number[],selector:typeof action.selector==="string"?action.selector:undefined};
       }
-      case "runCheck": { const identifier = text("identifier"); if (!["build", "tests", "types"].includes(identifier)) throw new Error("Vérification non autorisée."); return { type: "runCheck", identifier: identifier as "build" | "tests" | "types" }; }
+      case "runCheck": { const identifier = text("identifier"); if (!["build", "tests", "types"].includes(identifier)) throw new Error("Verificação não permitida."); return { type: "runCheck", identifier: identifier as "build" | "tests" | "types" }; }
       case "renderPreview": return { type: "renderPreview", path: text("path") };
       case "inspectRender": return { type: "inspectRender", path: text("path") };
       case "finish": return { type: "finish", message: text("message") };
-      default: throw new Error("Type d’action non autorisé.");
+      default: throw new Error("Tipo de ação não permitido.");
     }
   });
   let validation:AgentActionResponse['validation'],validationError:string|undefined;
@@ -160,35 +160,35 @@ export function parseAgentResponse(raw: string, options: { advisoryValidation?:b
 
 export function validateAction(action: AgentAction, project: AgentProject, staged: ReadonlyMap<string, AgentFileChange>, allowChanges: boolean): string | null {
   if(action.type==='readContext'){
-    if(!/^ctx-\d+-[a-f0-9]+$/.test(action.id))return 'Référence de contexte mal formée : utilise exactement un identifiant ctx-… annoncé comme récupérable.';
-    if(action.start!==undefined&&(!Number.isInteger(action.start)||action.start<0)||action.end!==undefined&&(!Number.isInteger(action.end)||action.end<=0))return 'Plage de contexte mal formée : indices caractères entiers, start ≥ 0 et end > 0.';
+    if(!/^ctx-\d+-[a-f0-9]+$/.test(action.id))return 'Referência de contexto malformada: use exatamente um identificador ctx-… anunciado como recuperável.';
+    if(action.start!==undefined&&(!Number.isInteger(action.start)||action.start<0)||action.end!==undefined&&(!Number.isInteger(action.end)||action.end<=0))return 'Intervalo de contexto malformado: índices de caracteres inteiros, start ≥ 0 e end > 0.';
     return null;
   }
   const atomicIssue=validateAtomic(action);if(atomicIssue)return atomicIssue;
   if(action.type==="searchSymbol"||action.type==="readSymbol")return atomicIssue??null;
-  if (action.type === "runCommand" || action.type === "runTests") return "Les commandes proposées par le modèle ne sont jamais exécutées.";
-  if (action.type === "runCheck") return ["build", "tests", "types"].includes(action.identifier) ? null : "Vérification interdite.";
-  if (action.type === "finish") return action.message.length > 5000 ? "Message final trop long." : null;
-  if (action.type === "searchCode") return action.query.length > 120 || action.query.length < 2 ? "Recherche hors limites." : null;
-  if (!safeProjectPath(action.path)) return "Chemin de projet interdit.";
+  if (action.type === "runCommand" || action.type === "runTests") return "Os comandos propostos pelo modelo nunca são executados.";
+  if (action.type === "runCheck") return ["build", "tests", "types"].includes(action.identifier) ? null : "Verificação proibida.";
+  if (action.type === "finish") return action.message.length > 5000 ? "Mensagem final longa demais." : null;
+  if (action.type === "searchCode") return action.query.length > 120 || action.query.length < 2 ? "Busca fora dos limites." : null;
+  if (!safeProjectPath(action.path)) return "Caminho de projeto proibido.";
   const exists = project.files.includes(action.path) || staged.has(action.path);
-  if (action.type === "readFile"||action.type==="readFileRange") return exists ? null : "Fichier demandé absent de l’index.";
-  if(action.type==="inspectUI")return exists&&action.viewport.width>=320&&action.viewport.width<=1920&&action.viewport.height>=240&&action.viewport.height<=1200?null:"Inspection UI hors limites.";
-  if(action.type==="inspectMotion")return exists&&action.timeline.length>=5&&action.timeline.length<=12&&action.timeline.every(time=>time>=0&&time<=10000)&&(!action.selector||action.selector.length<=160)?null:"Inspection temporelle hors limites.";
-  if (action.type === "renderPreview" || action.type === "inspectRender") return exists && /\.html?$/i.test(action.path) ? null : "Le rendu initial accepte uniquement un fichier HTML autonome du projet.";
-  if (!allowChanges) return "Les changements de fichiers sont désactivés.";
+  if (action.type === "readFile"||action.type==="readFileRange") return exists ? null : "Arquivo solicitado ausente do índice.";
+  if(action.type==="inspectUI")return exists&&action.viewport.width>=320&&action.viewport.width<=1920&&action.viewport.height>=240&&action.viewport.height<=1200?null:"Inspeção de UI fora dos limites.";
+  if(action.type==="inspectMotion")return exists&&action.timeline.length>=5&&action.timeline.length<=12&&action.timeline.every(time=>time>=0&&time<=10000)&&(!action.selector||action.selector.length<=160)?null:"Inspeção temporal fora dos limites.";
+  if (action.type === "renderPreview" || action.type === "inspectRender") return exists && /\.html?$/i.test(action.path) ? null : "A renderização inicial aceita apenas um arquivo HTML autônomo do projeto.";
+  if (!allowChanges) return "As mudanças de arquivos estão desativadas.";
   if (action.type === "createFile") {
-    if (exists) return "Le fichier à créer existe déjà.";
+    if (exists) return "O arquivo a criar já existe.";
     const parent = action.path.includes("/") ? action.path.slice(0, action.path.lastIndexOf("/")) : "";
-    if (parent && !project.files.some(path => path.startsWith(`${parent}/`))) return "Crée le fichier dans un dossier du projet déjà indexé.";
-    if (action.content.length > 120_000) return "Fichier créé trop volumineux.";
+    if (parent && !project.files.some(path => path.startsWith(`${parent}/`))) return "Crie o arquivo em uma pasta do projeto já indexada.";
+    if (action.content.length > 120_000) return "Arquivo criado volumoso demais.";
   } else {
-    if (!exists) return "Le fichier à modifier n’existe pas. Lis l’index avant de proposer un patch.";
-    if ((action.type === "patchFile"||action.type==="applyPatch") && (!action.oldText || action.oldText.length > 40_000 || action.newText.length > 60_000)) return "Patch invalide ou trop volumineux.";
-    if ((action.type === "replaceFile" || action.type === "replaceSymbol") && action.content.length > 120_000) return "Remplacement trop volumineux.";
+    if (!exists) return "O arquivo a modificar não existe. Leia o índice antes de propor um patch.";
+    if ((action.type === "patchFile"||action.type==="applyPatch") && (!action.oldText || action.oldText.length > 40_000 || action.newText.length > 60_000)) return "Patch inválido ou volumoso demais.";
+    if ((action.type === "replaceFile" || action.type === "replaceSymbol") && action.content.length > 120_000) return "Substituição volumosa demais.";
   }
   const content = action.type === "patchFile"||action.type==="applyPatch" ? action.newText : action.type === "createFile" || action.type === "replaceFile" || action.type === "replaceSymbol"||action.type==="replaceRange" ? action.content : action.type==="patchStyle"?Object.values(action.changes).join("\n"):"";
-  if (/-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----|\bAKIA[0-9A-Z]{16}\b/i.test(content)) return "Le contenu paraît inclure un secret privé.";
+  if (/-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----|\bAKIA[0-9A-Z]{16}\b/i.test(content)) return "O conteúdo parece incluir um segredo privado.";
   return null;
 }
 
@@ -215,7 +215,7 @@ function symbolRange(source: string, symbol: string): { start: number; end: numb
 /** Deterministic V3 recovery for small-model tool slips. It never writes a
  * project: a translated replacement remains an approval-gated proposal. */
 export async function normalizeProposedAction(action: AgentAction, project: AgentProject, staged: ReadonlyMap<string, AgentFileChange>, signal: AbortSignal) {
-  if("path" in action&&!safeProjectPath(action.path))throw Error("Chemin de projet interdit.");
+  if("path" in action&&!safeProjectPath(action.path))throw Error("Caminho de projeto proibido.");
   if('sourceHash' in action&&typeof action.sourceHash==='string'&&/^#?[a-f0-9]{1,8}$/i.test(action.sourceHash))action={...action,sourceHash:action.sourceHash.replace(/^#/,'').toLowerCase()};
   // Some local models double-escape a complete HTML document inside the JSON
   // content field. Only normalize the unmistakable whole-document form: a
@@ -224,20 +224,20 @@ export async function normalizeProposedAction(action: AgentAction, project: Agen
   let note:string|undefined;
   if((action.type==="createFile"||action.type==="replaceFile")&&/\.html?$/i.test(action.path)&&!action.content.includes("\n")&&/<(?:!doctype\s+html|html\b)/i.test(action.content)&&/\\n\s*<(?:html|head|body|main|div)\b/i.test(action.content)){
     action={...action,content:action.content.replace(/\\n/g,"\n").replace(/\\"/g,'"')};
-    note="Document HTML intégralement double-échappé normalisé avant vérification; source contrôlée dans la copie de travail.";
+    note="Documento HTML totalmente com escape duplo normalizado antes da verificação; fonte controlada na cópia de trabalho.";
   }
   if (action.type !== "createFile" || !(project.files.includes(action.path) || staged.has(action.path))) return { action, note };
-  if(staged.has(action.path))throw Error(`Création conflictuelle de ${action.path} : une modification est déjà proposée; relis sa version courante avant de la modifier.`);
+  if(staged.has(action.path))throw Error(`Criação conflitante de ${action.path}: uma modificação já foi proposta; releia a versão atual antes de modificá-la.`);
   const existing = staged.get(action.path)?.after ?? await project.readFile(action.path, signal);
-  if (!action.content.trim() || action.content === existing) return { action, note: "Création conflictuelle sans contenu nouveau : modification ciblée requise." };
+  if (!action.content.trim() || action.content === existing) return { action, note: "Criação conflitante sem conteúdo novo: modificação direcionada necessária." };
   // The path was explicit, the file exists and content differs: converting the
   // proposal to a replaceFile keeps it reviewable and avoids a createFile loop.
-  return { action: { type: "replaceFile", path: action.path, content: action.content } as AgentAction, note: [note,`Création conflictuelle normalisée en remplacement proposé pour ${action.path}.`].filter(Boolean).join(" ") };
+  return { action: { type: "replaceFile", path: action.path, content: action.content } as AgentAction, note: [note,`Criação conflitante normalizada como substituição proposta para ${action.path}.`].filter(Boolean).join(" ") };
 }
 
 export async function stageAction(action: AgentAction, project: AgentProject, staged: Map<string, AgentFileChange>, signal: AbortSignal): Promise<string> {
   signal.throwIfAborted();
-  if(action.type==='readContext')throw Error('La récupération nécessite le checkpoint Cortex; aucun accès externe accordé.');
+  if(action.type==='readContext')throw Error('A recuperação exige o checkpoint do Cortex; nenhum acesso externo concedido.');
   const atomic=await atomicStage(action,project,staged,signal);if(atomic!==undefined)return atomic;
   if (action.type === "finish") return action.message;
   if (action.type === "searchCode") {
@@ -257,22 +257,22 @@ export async function stageAction(action: AgentAction, project: AgentProject, st
       }
       if (hits.length >= 12) break;
     }
-    return hits.length ? `Résultats de recherche :\n${hits.slice(0, 12).join("\n")}` : "Aucun chemin ni contenu correspondant dans l’index borné.";
+    return hits.length ? `Resultados da busca:\n${hits.slice(0, 12).join("\n")}` : "Nenhum caminho nem conteúdo correspondente no índice limitado.";
   }
-  if (action.type === "runCommand" || action.type === "runTests") throw new Error("Commande modèle interdite.");
-  if (action.type === "runCheck" || action.type === "renderPreview" || action.type === "inspectRender"||action.type==="inspectUI"||action.type==="inspectMotion") throw new Error("Cette action nécessite le service d’exécution Cortex.");
-  if (action.type === "searchSymbol"||action.type==="readSymbol"||action.type==="readFileRange"||atomicMutationTypes.includes(action.type)&&action.type!=="applyPatch")throw Error("Action atomique non exécutée.");
+  if (action.type === "runCommand" || action.type === "runTests") throw new Error("Comando do modelo proibido.");
+  if (action.type === "runCheck" || action.type === "renderPreview" || action.type === "inspectRender"||action.type==="inspectUI"||action.type==="inspectMotion") throw new Error("Esta ação exige o serviço de execução do Cortex.");
+  if (action.type === "searchSymbol"||action.type==="readSymbol"||action.type==="readFileRange"||atomicMutationTypes.includes(action.type)&&action.type!=="applyPatch")throw Error("Ação atômica não executada.");
   const current = staged.get(action.path);
   if (action.type === "readFile") {
     const content = current?.after ?? await project.readFile(action.path, signal);
-    return `Fichier ${action.path} :\n${content.slice(0, 24_000)}${content.length > 24_000 ? "\n[Suite omise : fichier volumineux.]" : ""}`;
+    return `Arquivo ${action.path}:\n${content.slice(0, 24_000)}${content.length > 24_000 ? "\n[Restante omitido: arquivo volumoso.]" : ""}`;
   }
   const before = current?.before ?? (action.type === "createFile" ? "" : await project.readFile(action.path, signal));
   const value = current?.after ?? before;
   let after: string;
   if (action.type === "createFile" || action.type === "replaceFile") after = action.content;
   else if (action.type === "replaceSymbol") {
-    if (action.sourceHash && action.sourceHash !== sourceHash(value)) throw new Error(`Le fichier ${action.path} a changé depuis l’analyse du symbole; relis-le avant de remplacer ${action.symbol}.`);
+    if (action.sourceHash && action.sourceHash !== sourceHash(value)) throw new Error(`O arquivo ${action.path} mudou desde a análise do símbolo; releia-o antes de substituir ${action.symbol}.`);
     let range:{start:number;end:number}|undefined;
     if(/\.[cm]?[jt]sx?$/i.test(action.path)){
       await initializeSemantic();
@@ -285,19 +285,19 @@ export async function stageAction(action: AgentAction, project: AgentProject, st
       const escaped=action.symbol.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
       if([...value.matchAll(new RegExp(`\\b(?:fn|func|class|struct|enum)\\s+${escaped}\\b`,"g"))].length===1)range=symbolRange(value,action.symbol);
     }
-    if (!range) throw new Error(`Symbole ${action.symbol} introuvable, ambigu ou sans offsets sûrs dans ${action.path} #${sourceHash(value)}. Relis les lignes utiles avec readFileRange, puis utilise replaceRange avec l’empreinte courante; aucun symbole arbitraire sélectionné.`);
+    if (!range) throw new Error(`Símbolo ${action.symbol} não encontrado, ambíguo ou sem offsets seguros em ${action.path} #${sourceHash(value)}. Releia as linhas úteis com readFileRange e use replaceRange com a impressão atual; nenhum símbolo arbitrário selecionado.`);
     after = value.slice(0, range.start) + action.content + value.slice(range.end);
   }
   else {
-    if(action.type!=="patchFile"&&action.type!=="applyPatch")throw Error("Mutation non prise en charge.");
+    if(action.type!=="patchFile"&&action.type!=="applyPatch")throw Error("Mutação não suportada.");
     const first = value.indexOf(action.oldText);
     if (first < 0) throw new PatchConflictError(action.path,0,sourceHash(value));
     let matches=1;for(let next=value.indexOf(action.oldText,first+action.oldText.length);next>=0;next=value.indexOf(action.oldText,next+action.oldText.length))matches++;
     if(matches!==1)throw new PatchConflictError(action.path,matches,sourceHash(value));
     after = value.slice(0, first) + action.newText + value.slice(first + action.oldText.length);
   }
-  if (after.length > 512_000) throw new Error(`Le fichier ${action.path} dépasserait la limite de taille.`);
+  if (after.length > 512_000) throw new Error(`O arquivo ${action.path} ultrapassaria o limite de tamanho.`);
   if (after === before) staged.delete(action.path);
   else staged.set(action.path, { path: action.path, before, after, created: current?.created || action.type === "createFile" });
-  return `${action.type === "createFile" ? "Création" : "Patch"} préparé pour ${action.path}; aucune écriture appliquée au projet.`;
+  return `${action.type === "createFile" ? "Criação" : "Patch"} preparado para ${action.path}; nenhuma escrita aplicada ao projeto.`;
 }

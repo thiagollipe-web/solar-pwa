@@ -9,10 +9,10 @@ export function validateArtifact(
     !v ||
     !["code", "slides", "document", "table", "diagram"].includes(String(v.kind))
   )
-    throw new Error("Type d’artefact invalide");
+    throw new Error("Tipo de artefato inválido");
   const str = (x: unknown, max = 100000) => {
     if (typeof x !== "string" || x.length > max)
-      throw new Error("Texte d’artefact invalide ou trop long");
+      throw new Error("Texto de artefato inválido ou muito longo");
     return x;
   };
   const result: Artifact = {
@@ -24,7 +24,7 @@ export function validateArtifact(
     updatedAt: new Date().toISOString(),
   };
   if (existing && existing.kind !== result.kind)
-    throw new Error("Le type de l’artefact existant doit être conservé");
+    throw new Error("O tipo do artefato existente precisa ser mantido");
   if (result.kind === "code" || result.kind === "diagram") {
     result.content = str(v.content);
     result.language =
@@ -34,13 +34,13 @@ export function validateArtifact(
           ? "mermaid"
           : "txt";
     if (result.kind === "diagram" && result.content.length > 12000)
-      throw new Error("Diagramme trop volumineux");
+      throw new Error("Diagrama muito grande");
   }
   if (result.kind === "slides" || result.kind === "document") {
     const field = result.kind === "slides" ? "slides" : "sections";
     const rows = v[field];
     if (!Array.isArray(rows) || !rows.length || rows.length > 40)
-      throw new Error("Sections manquantes ou trop nombreuses");
+      throw new Error("Seções ausentes ou em número excessivo");
     result[field] = rows.map((row) => ({
       title: str(row?.title, 180),
       body: str(row?.body, 10000),
@@ -54,7 +54,7 @@ export function validateArtifact(
       !Array.isArray(v.rows) ||
       v.rows.length > 1000
     )
-      throw new Error("Tableau invalide ou trop volumineux");
+      throw new Error("Tabela inválida ou muito grande");
     result.columns = v.columns.map((x) => str(x, 180));
     result.rows = v.rows.map((row) => {
       if (!Array.isArray(row) || row.length !== result.columns!.length)
@@ -63,41 +63,41 @@ export function validateArtifact(
     });
   }
   if (JSON.stringify(result).length > 500000)
-    throw new Error("Artefact trop volumineux");
+    throw new Error("Artefato muito grande");
   return result;
 }
 export function parseArtifact(text: string, id: string, existing?: Artifact) {
   const block = text.match(/```solar-artifact\s*([\s\S]*?)```/);
   if (!block)
     throw new Error(
-      "Le modèle n’a pas fourni d’artefact valide. Réessaie avec un modèle capable de produire du JSON.",
+      "O modelo não forneceu um artefato válido. Tente novamente com um modelo capaz de produzir JSON.",
     );
   return validateArtifact(JSON.parse(block[1]), id, existing);
 }
 export function artifactInstruction(kind: ArtifactKind, existing?: Artifact) {
   return (
-    "\nProduis un véritable artefact structuré. Après une brève réponse, fournis exactement un bloc ```solar-artifact contenant un JSON valide sans commentaire. Schéma : " +
+    "\nProduza um artefato estruturado de verdade. Após uma breve resposta, forneça exatamente um bloco ```solar-artifact contendo um JSON válido sem comentário. Esquema: " +
     JSON.stringify({
       kind,
-      title: "Titre",
+      title: "Título",
       ...(kind === "slides"
         ? {
             slides: [
-              { title: "Titre de la diapositive", body: "Contenu concret" },
+              { title: "Título do slide", body: "Conteúdo concreto" },
             ],
           }
         : kind === "document"
-          ? { sections: [{ title: "Section", body: "Contenu complet" }] }
+          ? { sections: [{ title: "Seção", body: "Conteúdo completo" }] }
           : kind === "table"
             ? { columns: ["Colonne"], rows: [["Valeur"]] }
             : {
                 language: kind === "diagram" ? "mermaid" : "python",
-                content: "Code complet",
+                content: "Código completo",
               }),
     }) +
-    ". Respecte exactement le nombre de diapositives demandé. Ne donne pas seulement un plan. Pour une présentation : couverture avec sous-titre bref, puis titres courts et contenu concret ; vise environ 35 mots maximum par diapositive, avec des points concis séparés par des sauts de ligne. Varie les angles (repère chronologique, comparaison, étapes, chiffre clé, synthèse) et ne répète pas deux structures identiques de suite. Utilise uniquement des données de la conversation ou marque explicitement les exemples. Évite les placeholders et les consignes de création visibles. Le rendu Solar ajoute une mise en page 16:9 cohérente et exportable. Pour un design, décris les choix visuels par des valeurs, composants et proportions concrets. Pour du code, fournis un fichier complet et exécutable quand le contexte le permet. " +
+    ". Respeite exatamente o número de slides solicitado. Não dê apenas um plano. Para uma apresentação: capa com subtítulo breve, depois títulos curtos e conteúdo concreto; busque no máximo cerca de 35 palavras por slide, com pontos concisos separados por quebras de linha. Varie os ângulos (marco cronológico, comparação, etapas, número-chave, síntese) e não repita duas estruturas idênticas em seguida. Use apenas dados da conversa ou marque explicitamente os exemplos. Evite placeholders e instruções de criação visíveis. A renderização do Solar adiciona um layout 16:9 coerente e exportável. Para um design, descreva as escolhas visuais com valores, componentes e proporções concretos. Para código, forneça um arquivo completo e executável quando o contexto permitir. " +
     (existing
-      ? "Modifie cet artefact existant en conservant son type et son contenu non concerné : " +
+      ? "Modifique este artefato existente mantendo o tipo dele e o conteúdo não afetado: " +
         JSON.stringify(existing)
       : "")
   );
@@ -227,10 +227,10 @@ export async function exportArtifact(
       },
     );
   }
-  throw new Error("Format non pris en charge");
+  throw new Error("Formato não suportado");
 }
 export async function renderDiagram(content: string) {
-  if (content.length > 12000) throw new Error("Diagramme trop volumineux");
+  if (content.length > 12000) throw new Error("Diagrama muito grande");
   const { default: mermaid } = await import("mermaid");
   mermaid.initialize({
     startOnLoad: false,
@@ -248,7 +248,7 @@ export async function renderDiagram(content: string) {
   return svg;
 }
 export async function downloadBlob(blob: Blob, name: string) {
-  if (blob.size > 20000000) throw new Error("Export trop volumineux");
+  if (blob.size > 20000000) throw new Error("Exportação muito grande");
   if (
     (window as Window & { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__
   ) {
@@ -295,19 +295,19 @@ export function parseRequestedArtifact(text:string,id:string,kind:ArtifactKind,e
   if(text.includes("```solar-artifact"))return parseArtifact(text,id,existing);
   const jsonBlock=text.match(/```json\s*([\s\S]*?)```/);const candidate=jsonBlock?.[1]??(text.trim().startsWith("{")?text.trim():undefined);
   if(candidate){try{const value=JSON.parse(candidate);if(value?.kind===kind)return validateArtifact(value,id,existing);}catch{/* Ordinary code may itself be JSON; validated Markdown fallback follows. */}}
-  const title=existing?.title??text.match(/^#{1,3}\s+(.+)$/m)?.[1]?.slice(0,120)??text.match(/<(?:title|h1)[^>]*>([^<]{1,120})<\//i)?.[1]??({code:"Code",slides:"Présentation",document:"Document",table:"Tableau",diagram:"Diagramme"}[kind]);
+  const title=existing?.title??text.match(/^#{1,3}\s+(.+)$/m)?.[1]?.slice(0,120)??text.match(/<(?:title|h1)[^>]*>([^<]{1,120})<\//i)?.[1]??({code:"Code",slides:"Apresentação",document:"Documento",table:"Tableau",diagram:"Diagramme"}[kind]);
   if(kind==="code"||kind==="diagram"){
     const blocks=[...text.matchAll(/```([\w+-]*)\s*\n([\s\S]*?)```/g)];const block=blocks.find(b=>kind!=="diagram"||b[1]==="mermaid");
-    if(!block)throw new Error("Le modèle n’a pas fourni de contenu complet pour cet artefact. Réessaie.");
+    if(!block)throw new Error("O modelo não forneceu conteúdo completo para este artefato. Tente novamente.");
     return validateArtifact({title,kind,language:block[1]||"txt",content:block[2]},id,existing);
   }
   if(kind==="document"||kind==="slides"){
     const parts=text.trim().split(/^#{1,3}\s+/m).filter(Boolean);const sections=parts.map(part=>{const line=part.indexOf("\n");return {title:line<0?title:part.slice(0,line).slice(0,180),body:line<0?part:part.slice(line+1).trim()};}).filter(s=>s.body);
-    if(!sections.length||text.trim().length<30)throw new Error("Le contenu de l’artefact est incomplet.");
+    if(!sections.length||text.trim().length<30)throw new Error("O conteúdo do artefato está incompleto.");
     return validateArtifact({title,kind,[kind==="slides"?"slides":"sections"]:sections},id,existing);
   }
   const lines=text.split("\n").filter(l=>/^\s*\|/.test(l));const cells=(line:string)=>line.trim().replace(/^\||\|$/g,"").split("|").map(c=>c.trim());
-  if(lines.length<3||!/^[:|\s-]+$/.test(lines[1]))throw new Error("Le modèle n’a pas fourni de tableau exploitable.");
+  if(lines.length<3||!/^[:|\s-]+$/.test(lines[1]))throw new Error("O modelo não forneceu uma tabela aproveitável.");
   return validateArtifact({title,kind,columns:cells(lines[0]),rows:lines.slice(2).map(cells)},id,existing);
 }
 

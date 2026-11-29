@@ -13,7 +13,7 @@ export function buildRepositoryIndex(project: AgentProject): RepositoryIndex {
   const files: RepositoryFile[] = paths.map(path => ({ path, language: extensions[path.split(".").at(-1)?.toLowerCase() ?? ""] ?? "text" }));
   const rootDirs = new Map<string, number>();
   for (const { path } of files) { const dir = path.includes("/") ? path.split("/")[0] : "."; rootDirs.set(dir, (rootDirs.get(dir) ?? 0) + 1); }
-  const architectureSummary = `Projet ${project.name}. ${files.length} fichiers indexés. Dossiers principaux : ${[...rootDirs].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([dir, count]) => `${dir} (${count})`).join(", ")}. Manifestes : ${files.filter(file => manifest.test(file.path)).slice(0, 8).map(file => file.path).join(", ") || "aucun"}.`;
+  const architectureSummary = `Projeto ${project.name}. ${files.length} arquivos indexados. Pastas principais: ${[...rootDirs].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([dir, count]) => `${dir} (${count})`).join(", ")}. Manifestos: ${files.filter(file => manifest.test(file.path)).slice(0, 8).map(file => file.path).join(", ") || "nenhum"}.`;
   const index = { files, architectureSummary, signature };
   indexCache.set(project.id, index);
   return index;
@@ -47,7 +47,7 @@ function excerpt(content: string, words: string[], charLimit: number) {
     if (index > previous + 1) output += "…\n";
     output += line; previous = index;
   }
-  return `${output}\n[Extrait seulement : lire le fichier complet avant de le modifier.]`;
+  return `${output}\n[Somente trecho: leia o arquivo completo antes de modificá-lo.]`;
 }
 
 export async function selectProjectContext(intent: SolarIntent, project: AgentProject, index: RepositoryIndex, budget: ContextBudget, signal: AbortSignal, maxFiles: number): Promise<SelectedProjectContext> {

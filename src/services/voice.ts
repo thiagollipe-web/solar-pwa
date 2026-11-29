@@ -9,5 +9,5 @@ export const voiceStatus=()=>invoke<VoiceStatus>('voice_status');
 export const startVoice=()=>invoke('voice_record_start');
 export const stopVoice=()=>invoke<string>('voice_record_stop');
 export const stopSpeech=()=>invoke('voice_speech_stop');
-export const speak=(text:string)=>invoke('voice_speak',{text:text.replace(/```[\s\S]*?```/g,' Bloc de code. ').replace(/\[([^\]]+)\]\([^)]*\)/g,'$1').replace(/[*_#`]/g,'').slice(0,12000)});
+export const speak=(text:string)=>invoke('voice_speak',{text:text.replace(/```[\s\S]*?```/g,' Bloco de código. ').replace(/\[([^\]]+)\]\([^)]*\)/g,'$1').replace(/[*_#`]/g,'').slice(0,12000)});
 export async function downloadVoice(onProgress:(percent:number)=>void){const onEvent=new Channel<{completed:number;total:number}>();onEvent.onmessage=p=>onProgress(Math.min(100,Math.round(p.completed/p.total*100)));await invoke('voice_model_download',{onEvent});}

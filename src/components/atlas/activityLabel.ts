@@ -1,6 +1,6 @@
 import {ATLAS_CONNECTORS,type AtlasConnectorId} from './connectors';
 
-/** Public tool identifiers only. Never inspect prompts, arguments or results. */
+/** Público tool identifiers only. Never inspect prompts, arguments or results. */
 export function activityLabel(id:AtlasConnectorId,tool=''){
  const name=({'microsoft-calendar':'Microsoft Calendar','microsoft-contacts':'Microsoft Contacts','google-calendar':'Google Calendar'} as Partial<Record<AtlasConnectorId,string>>)[id]??ATLAS_CONNECTORS[id].name,action=tool.replace(/[.:-]/g,'_').toLowerCase();
  const object=/draft/.test(action)?'a draft':/pull_request|merge_request/.test(action)?'a pull request':/issue|ticket/.test(action)?'an issue':/repositor/.test(action)?'a repository':/event|calendar/.test(action)?'an event':/contact/.test(action)?'a contact':/task|todo/.test(action)?'a task':/document/.test(action)?'a document':/spreadsheet|sheet/.test(action)?'a spreadsheet':/file/.test(action)?'a file':/note|page/.test(action)?'a note':undefined;

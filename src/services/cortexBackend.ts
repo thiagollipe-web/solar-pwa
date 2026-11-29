@@ -27,10 +27,10 @@ export function createCortexBackend(input: {provider:Provider;vault:SecretVault;
     // response mode. Tool-call arguments are streamed separately and can be
     // cut halfway through a large visual artifact; ordinary code keeps the
     // native propose_actions tool for its compact patches.
-    const tools=reliableTools&&!call.preferJson&&actionsSchema&&!visualRequest?[{type:"function",function:{name:"propose_actions",description:"Propose des actions de projet validées par Solar Cortex.",parameters:call.schema}}]:undefined;
-    if(call.images?.length&&!input.vision)throw new Error("La vision n’est pas disponible pour ce backend.");
+    const tools=reliableTools&&!call.preferJson&&actionsSchema&&!visualRequest?[{type:"function",function:{name:"propose_actions",description:"Proponha ações de projeto validadas pelo Solar Cortex.",parameters:call.schema}}]:undefined;
+    if(call.images?.length&&!input.vision)throw new Error("A visão não está disponível para este backend.");
     const request = (useTools: boolean) => {
-      const system=call.system+(!useTools&&toolFallbacks?'\nTransport outils incompatible : objet JSON complet du schéma, sans Markdown.':'');
+      const system=call.system+(!useTools&&toolFallbacks?'\nTransporte de ferramentas incompatível: objeto JSON completo do esquema, sem Markdown.':'');
       // CortexRuntime has already performed the authoritative fit. Re-fitting
       // its serialized packet together with call.context duplicates the whole
       // context in a second user message projection.

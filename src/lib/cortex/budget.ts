@@ -10,10 +10,10 @@ export function fitModelPayload(input:{prompt:string;system:string;schema?:objec
   const overhead=JSON.stringify({messages:[{role:'system',content:input.system},{role:'user',content:''}],format:input.schema,tools:input.tools});
   const reserve=900+(input.images??0)*1024+input.outputTokens;
   const chars=Math.min(input.maximumCharacters??Infinity,Math.floor((input.contextWindow-reserve)*CHARACTERS_PER_TOKEN)-overhead.length);
-  if(chars<=0)throw Error('CORTEX_CONTEXT: Les instructions, le contrat et les réserves occupent la fenêtre. Aucune exigence utilisateur n’a été tronquée.');
+  if(chars<=0)throw Error('CORTEX_CONTEXT: As instruções, o contrato e as reservas ocupam a janela. Nenhuma exigência do usuário foi truncada.');
   const measure=(value:string)=>JSON.stringify(value).length-2;
   const projection=input.context?fitContextPacket(input.context,chars,measure):undefined;
   let prompt=projection?.prompt??input.prompt;
-  if(!projection){let limit=chars;prompt=compactPromptFiles(input.prompt,limit);for(let turn=0;measure(prompt)>chars&&turn<4;turn++){limit-=measure(prompt)-chars;prompt=compactPromptFiles(input.prompt,Math.max(0,limit));}if(measure(prompt)>chars)throw Error('CORTEX_CONTEXT: Payload sérialisé trop grand; exigences conservées.');}
+  if(!projection){let limit=chars;prompt=compactPromptFiles(input.prompt,limit);for(let turn=0;measure(prompt)>chars&&turn<4;turn++){limit-=measure(prompt)-chars;prompt=compactPromptFiles(input.prompt,Math.max(0,limit));}if(measure(prompt)>chars)throw Error('CORTEX_CONTEXT: Payload serializado grande demais; exigências preservadas.');}
   return {prompt,estimatedInputTokens:estimateTokens(overhead)+estimateTokens(JSON.stringify(prompt)),reserveTokens:reserve,serializedCharacters:overhead.length+measure(prompt),utf8Bytes:new TextEncoder().encode(overhead).length+new TextEncoder().encode(JSON.stringify(prompt)).length-2,selection:projection?.selection};
 }

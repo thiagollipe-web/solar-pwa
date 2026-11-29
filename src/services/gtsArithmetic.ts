@@ -2,7 +2,7 @@
  * nightly lodging requests. Unsupported wording, extra numbers, and ambiguous
  * expressions return undefined and continue through the normal agent path. */
 export function verifiedTravelBudget(text:string):string|undefined{
- const normal=text.toLocaleLowerCase('fr-FR').replace(/\s+/g,' ').trim();
+ const normal=text.toLocaleLowerCase('pt-BR').replace(/\s+/g,' ').trim();
  if(normal.length>1000||/\b(?:envoie|envoyer|cherche|recherche|réserve|réserver|achète|achète|publie|crée|modifie|enregistre|puis|ensuite|compare|comparaison|répartis|ajoute|inclu|taxe|taxes|assurance)\b/i.test(normal)||!/(?:combien|reste|remaining)/.test(normal)||!/(?:repas|nourriture|dépenses|depenses)/.test(normal))return;
  const number='(\\d{1,7}(?:[.,]\\d{1,2})?)';
  const budget=normal.match(new RegExp('(?:dispose de|budget(?: est| de| :)?|j.ai)\\s*'+number+'\\s*(?:€|euros?)'));
@@ -18,5 +18,5 @@ export function verifiedTravelBudget(text:string):string|undefined{
  const cents=(s:string)=>{const [a,b='']=s.replace(',','.').split('.');return BigInt(a)*100n+BigInt((b+'00').slice(0,2));};
  const amount=cents(budget[1]),transport=cents(travel[1]),night=cents(lodging[2]);const remain=amount-transport-BigInt(count)*night;
  const fmt=(n:bigint)=>{const sign=n<0n?'-':'',v=n<0n?-n:n;return sign+(v/100n).toString()+(v%100n?','+(v%100n).toString().padStart(2,'0'):'');};
- return `Il ${remain<0n?'manque':'reste'} ${fmt(remain<0n?-remain:remain)} € pour les repas : ${fmt(amount)} − ${fmt(transport)} − (${count} × ${fmt(night)}) = ${fmt(remain)} €.`;
+ return `Il ${remain<0n?'manque':'reste'} ${fmt(remain<0n?-remain:remain)} € para as refeições: ${fmt(amount)} − ${fmt(transport)} − (${count} × ${fmt(night)}) = ${fmt(remain)} €.`;
 }

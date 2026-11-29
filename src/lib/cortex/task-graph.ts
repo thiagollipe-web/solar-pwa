@@ -15,24 +15,24 @@ export const taskGraphSchema={type:"object",properties:{steps:{type:"array",minI
 
 export function parseTaskGraph(value:unknown):TaskGraph{
   const steps=(value as {steps?:unknown})?.steps;
-  if(!Array.isArray(steps)||!steps.length||steps.length>8)throw Error("Graphe invalide : une à huit étapes attendues.");
+  if(!Array.isArray(steps)||!steps.length||steps.length>8)throw Error("Grafo inválido: de uma a oito etapas esperadas.");
   const nodes:TaskNode[]=steps.map((raw,index)=>{
-    if(!raw||typeof raw!=="object")throw Error("Étape du graphe invalide.");
+    if(!raw||typeof raw!=="object")throw Error("Etapa do grafo inválida.");
     const node=raw as Record<string,unknown>;
-    if(typeof node.id!=="string"||!/^[-\w]{1,50}$/.test(node.id)||typeof node.objective!=="string"||!node.objective.trim()||node.objective.length>500)throw Error("Identifiant ou objectif d’étape invalide.");
-    if(!Array.isArray(node.files)||!node.files.length||node.files.length>8||node.files.some(path=>typeof path!=="string"||!safeProjectPath(path)))throw Error("Fichier d’étape hors projet.");
-    if(!Array.isArray(node.dependsOn)||node.dependsOn.length>7||node.dependsOn.some(id=>typeof id!=="string"))throw Error("Dépendances invalides.");
-    if(!Array.isArray(node.criteria)||!node.criteria.length||node.criteria.length>8)throw Error("Une étape doit avoir des critères vérifiables.");
+    if(typeof node.id!=="string"||!/^[-\w]{1,50}$/.test(node.id)||typeof node.objective!=="string"||!node.objective.trim()||node.objective.length>500)throw Error("Identificador ou objetivo de etapa inválido.");
+    if(!Array.isArray(node.files)||!node.files.length||node.files.length>8||node.files.some(path=>typeof path!=="string"||!safeProjectPath(path)))throw Error("Arquivo de etapa fora do projeto.");
+    if(!Array.isArray(node.dependsOn)||node.dependsOn.length>7||node.dependsOn.some(id=>typeof id!=="string"))throw Error("Dependências inválidas.");
+    if(!Array.isArray(node.criteria)||!node.criteria.length||node.criteria.length>8)throw Error("Uma etapa deve ter critérios verificáveis.");
     const criteria=node.criteria.map((rawCriterion,i)=>{
       const c=rawCriterion as CortexCriterion;
-      if(!c||!['file','contains','check'].includes(c.kind)||typeof c.target!=="string"||c.target.length>240||c.kind==='check'&&!['build','tests','syntax','imports','structure','visual','temporal'].includes(c.target)||c.kind!=='check'&&!safeProjectPath(c.target)||c.kind==='contains'&&(typeof c.value!=="string"||!c.value.length||c.value.length>500))throw Error("Critère d’étape invalide.");
+      if(!c||!['file','contains','check'].includes(c.kind)||typeof c.target!=="string"||c.target.length>240||c.kind==='check'&&!['build','tests','syntax','imports','structure','visual','temporal'].includes(c.target)||c.kind!=='check'&&!safeProjectPath(c.target)||c.kind==='contains'&&(typeof c.value!=="string"||!c.value.length||c.value.length>500))throw Error("Critério de etapa inválido.");
       return {id:`node-${index}-${i}`,kind:c.kind,target:c.target,...(c.value?{value:c.value}:{})};
     });
     return {id:node.id,objective:node.objective,files:node.files as string[],dependsOn:node.dependsOn as string[],criteria,status:'pending'};
   });
-  const ids=new Set(nodes.map(node=>node.id));if(ids.size!==nodes.length)throw Error("Identifiants d’étapes dupliqués.");
+  const ids=new Set(nodes.map(node=>node.id));if(ids.size!==nodes.length)throw Error("Identificadores de etapas duplicados.");
   const visited=new Set<string>(),visiting=new Set<string>();
-  const visit=(id:string)=>{if(visiting.has(id))throw Error("Cycle dans les dépendances du graphe.");if(visited.has(id))return;const node=nodes.find(node=>node.id===id);if(!node)throw Error("Dépendance d’étape absente.");visiting.add(id);node.dependsOn.forEach(visit);visiting.delete(id);visited.add(id);};
+  const visit=(id:string)=>{if(visiting.has(id))throw Error("Ciclo nas dependências do grafo.");if(visited.has(id))return;const node=nodes.find(node=>node.id===id);if(!node)throw Error("Dependência de etapa ausente.");visiting.add(id);node.dependsOn.forEach(visit);visiting.delete(id);visited.add(id);};
   nodes.forEach(node=>visit(node.id));return {version:1,nodes};
 }
 export function currentTaskNode(graph?:TaskGraph){
@@ -59,7 +59,7 @@ export async function verifyTaskGraph(graph:TaskGraph,changes:AgentFileChange[],
       const matching=checks.filter(check=>check.type===c.target&&check.hardConstraint!==false&&(!check.file||node.files.includes(check.file)));
       const present=staged.has(c.target)||project.files.includes(c.target);
       const passed=c.kind==='check'?matching.length>0&&matching.every(check=>check.status==='passed'):c.kind==='file'?present:present&&Boolean(c.value&&(sources.get(c.target)??'').includes(c.value));
-      return {type:'intent' as const,validatorId:`graph:${node.id}:${c.id}`,validatorVersion:'1',status:passed?'passed' as const:'failed' as const,success:passed,output:`Étape ${node.id} (${node.objective}) : ${c.kind} ${c.target}${c.value?` contient ${JSON.stringify(c.value)}`:''} ${passed?'vérifié':'non satisfait'}.${c.kind==='file'?' Présence uniquement : ne prouve pas le résultat métier.':''}`,affectedFiles:node.files};
+      return {type:'intent' as const,validatorId:`graph:${node.id}:${c.id}`,validatorVersion:'1',status:passed?'passed' as const:'failed' as const,success:passed,output:`Etapa ${node.id} (${node.objective}): ${c.kind} ${c.target}${c.value?` contém ${JSON.stringify(c.value)}`:''} ${passed?'verificado':'não satisfeito'}.${c.kind==='file'?' Somente presença: não prova o resultado de negócio.':''}`,affectedFiles:node.files};
     });
     results.push(...nodeChecks);
     const blockers=checks.filter(check=>check.hardConstraint!==false&&['syntax','imports','structure'].includes(check.type)&&check.status!=='passed'&&(!check.file||node.files.includes(check.file)));
@@ -68,11 +68,11 @@ export async function verifyTaskGraph(graph:TaskGraph,changes:AgentFileChange[],
   }
   for(const node of graph.nodes.filter(node=>node.status==='verified'))for(const c of node.criteria){
     const id=`graph:${node.id}:${c.id}`;
-    if(!results.some(check=>check.validatorId===id))results.push({type:'intent',validatorId:id,validatorVersion:'1',status:'passed',success:true,output:`Étape ${node.id} : preuve réutilisée sur sources inchangées.`,affectedFiles:node.files});
+    if(!results.some(check=>check.validatorId===id))results.push({type:'intent',validatorId:id,validatorVersion:'1',status:'passed',success:true,output:`Etapa ${node.id}: prova reutilizada em fontes inalteradas.`,affectedFiles:node.files});
   }
   return results;
 }
 export function taskGraphContext(graph?:TaskGraph){
   const node=currentTaskNode(graph);if(!graph||!node)return '';
-  return `\nÉTAPE ACTIVE DU GRAPHE : ${node.id} · ${node.objective}\nFichiers : ${node.files.join(', ')}. Critères : ${node.criteria.map(c=>`${c.kind}:${c.target}${c.value?`=${c.value}`:''}`).join('; ')}.\nÉtapes déjà vérifiées : ${graph.nodes.filter(n=>n.status==='verified').map(n=>n.id).join(', ')||'aucune'}. Traite cette étape puis laisse les vérifications décider de la suite. Ne déclare pas la tâche entière finie tant que le graphe reste incomplet.`;
+  return `\nETAPA ATIVA DO GRAFO: ${node.id} · ${node.objective}\nArquivos: ${node.files.join(', ')}. Critérios: ${node.criteria.map(c=>`${c.kind}:${c.target}${c.value?`=${c.value}`:''}`).join('; ')}.\nEtapas já verificadas: ${graph.nodes.filter(n=>n.status==='verified').map(n=>n.id).join(', ')||'nenhuma'}. Trate esta etapa e deixe as verificações decidirem o restante. Não declare a tarefa inteira concluída enquanto o grafo continuar incompleto.`;
 }

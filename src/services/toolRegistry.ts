@@ -38,7 +38,7 @@ export interface ToolDefinition {
 export class ToolRegistry {
   private tools = new Map<string, ToolDefinition>();
   register(tool: ToolDefinition) {
-    if (this.tools.has(tool.name)) throw new Error("Outil déjà enregistré");
+    if (this.tools.has(tool.name)) throw new Error("Ferramenta já registrada");
     this.tools.set(tool.name, tool);
   }
   get(name: string) {
@@ -62,30 +62,30 @@ export class ToolExecutor {
   ) {
     input=structuredClone(input);
     const tool = this.registry.get(name);
-    if (!tool) throw new Error("Outil inconnu");
+    if (!tool) throw new Error("Ferramenta desconhecida");
     signal.throwIfAborted();
     const errors = validateToolParameters(input, tool.parameters);
-    if (errors.length) throw new Error(`Paramètres d’outil invalides : ${errors.slice(0, 3).join(" ; ")}`);
+    if (errors.length) throw new Error(`Parâmetros de ferramenta inválidos: ${errors.slice(0, 3).join(" ; ")}`);
     const plugin = tool.pluginId ?? "project";
     const risk = tool.risk ?? (tool.permissions.some(p => /write|execution/.test(p)) ? "write" : "read");
-    if ((context?.readOnlyTools || context?.accessMode === "read-only") && (risk !== "read" || tool.externalEffects === true || tool.permissions.some(p=>/\.write$|execution/.test(p)))) throw new Error("Mode Lecture seule : cette action modifie des données. Choisis Accès standard ou Accès complet pour l’autoriser.");
-    const assertAccount = () => { if (context && !context.isCurrentAccount()) throw new Error("Le compte Solar a changé. Relance la demande."); signal.throwIfAborted(); };
+    if ((context?.readOnlyTools || context?.accessMode === "read-only") && (risk !== "read" || tool.externalEffects === true || tool.permissions.some(p=>/\.write$|execution/.test(p)))) throw new Error("Modo Somente leitura: esta ação modifica dados. Escolha Acesso padrão ou Acesso completo para autorizá-la.");
+    const assertAccount = () => { if (context && !context.isCurrentAccount()) throw new Error("A conta do Solar mudou. Reinicie a solicitação."); signal.throwIfAborted(); };
     assertAccount();
     const identity = context?.verifyConnection ? await context.verifyConnection(plugin, signal) : context?.account ?? "";
     assertAccount();
     // External data going to a cloud model is also reviewed, even for a read.
     const needsApproval = risk !== "read" || tool.externalEffects === true || context?.accessMode !== "full" && (tool.permissions.some(p => !grants.has(p)) || Boolean(context?.cloudProvider));
     if (needsApproval && !(context?.durable && (risk !== "read" || tool.externalEffects === true))) {
-      if (!context?.approve || !await context.approve({ tool: name, plugin, account: identity, description: tool.description, input: structuredClone(input), risk, cloudProvider: context.cloudProvider }, signal)) throw new Error("Action refusée ou autorisation manquante.");
+      if (!context?.approve || !await context.approve({ tool: name, plugin, account: identity, description: tool.description, input: structuredClone(input), risk, cloudProvider: context.cloudProvider }, signal)) throw new Error("Ação recusada ou autorização ausente.");
       assertAccount();
       await context.onEvent?.({ tool: name, plugin, status: "approved" });
     }
     assertAccount();
-    if (context?.verifyConnection && await context.verifyConnection(plugin, signal) !== identity) throw new Error("Le compte connecté a changé. Approuve à nouveau l’action.");
+    if (context?.verifyConnection && await context.verifyConnection(plugin, signal) !== identity) throw new Error("A conta conectada mudou. Aprove a ação novamente.");
     await context?.onEvent?.({ tool: name, plugin, status: "started" });
     const operation=async()=>{
       assertAccount();
-      if(context?.verifyConnection&&await context.verifyConnection(plugin,signal)!==identity)throw Error("Le compte connecté a changé avant l’exécution. Approuve à nouveau l’action.");
+      if(context?.verifyConnection&&await context.verifyConnection(plugin,signal)!==identity)throw Error("A conta conectada mudou antes da execução. Aprove a ação novamente.");
       assertAccount();
       let result:unknown;
       for(let attempt=0;attempt<2;attempt++)try{result=await tool.execute(input,signal);break;}catch(error){
@@ -94,7 +94,7 @@ export class ToolExecutor {
         await new Promise<void>((resolve,reject)=>{const abort=()=>{clearTimeout(timer);reject(signal.reason??new DOMException("Annulé","AbortError"));};const timer=setTimeout(()=>{signal.removeEventListener("abort",abort);resolve();},150);signal.addEventListener("abort",abort,{once:true});});assertAccount();
       }
       assertAccount();
-      if(tool.outputSchema&&validateToolParameters(result,tool.outputSchema).length)throw Error("Le résultat de l’outil ne respecte pas son contrat. Achèvement non confirmé.");
+      if(tool.outputSchema&&validateToolParameters(result,tool.outputSchema).length)throw Error("O resultado da ferramenta não respeita o contrato dela. Conclusão não confirmada.");
       await tool.verify?.(input,result,signal);assertAccount();
       await context?.onEvent?.({ tool: name, plugin, status: "completed" });
       return result;

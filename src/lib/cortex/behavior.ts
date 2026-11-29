@@ -3,7 +3,7 @@ import type { CortexVerification, DomObservation, EvidenceOrigin, InspectionOpti
 
 export function freezeBehavior(previous:AgentVisualValidation|undefined,next:AgentVisualValidation){
   const canonical=(value:unknown):unknown=>Array.isArray(value)?value.map(canonical):value&&typeof value==='object'?Object.fromEntries(Object.entries(value).sort(([a],[b])=>a.localeCompare(b)).map(([key,item])=>[key,canonical(item)])):value;
-  if(previous&&JSON.stringify(canonical(previous))!==JSON.stringify(canonical(next)))throw Error('Le contrat d’interaction est déjà fixé. Corrige le comportement; ne réécris pas les attentes après un échec.');
+  if(previous&&JSON.stringify(canonical(previous))!==JSON.stringify(canonical(next)))throw Error('O contrato de interação já está fixado. Corrija o comportamento; não reescreva as expectativas após uma falha.');
   return structuredClone(previous??next);
 }
 export function effectiveInspection(explicit?:InspectionOptions,generated?:AgentVisualValidation):InspectionOptions|undefined{
@@ -29,7 +29,7 @@ export function verifyBehavior(report:RenderReport,options?:InspectionOptions,or
       ||expected.attribute&&['open','hidden','disabled','checked','selected','multiple','required','readonly','autofocus'].includes(expected.attribute.name.toLowerCase())&&['true','false'].includes(expected.attribute.value??'');
     const success=!invalid&&same(expected,observed);
     const available=report.supported&&report.frames.length>0;
-    checks.push({type:observed?.found?'tests':'structure',origin,hardConstraint:origin!=='model-suggestion',category:'functional',validatorId:`behavior:${key}:${expected.selector}`,validatorVersion:'2',status:!available||invalid?'unavailable':success?'passed':'failed',success:available&&success,output:`${invalid?'Scénario invalide (cible/propriété incompatible), pas un défaut de code. ':''}Interaction ${key} : attendu ${JSON.stringify(expected)}, observé ${JSON.stringify(observed??null)}.`,counterexamples:success||invalid?[]:[`Le comportement de ${expected.selector} ne satisfait pas l’attente après l’action observée.`]});
+    checks.push({type:observed?.found?'tests':'structure',origin,hardConstraint:origin!=='model-suggestion',category:'functional',validatorId:`behavior:${key}:${expected.selector}`,validatorVersion:'2',status:!available||invalid?'unavailable':success?'passed':'failed',success:available&&success,output:`${invalid?'Cenário inválido (alvo/propriedade incompatível), não é um defeito de código. ':''}Interação ${key}: esperado ${JSON.stringify(expected)}, observado ${JSON.stringify(observed??null)}.`,counterexamples:success||invalid?[]:[`O comportamento de ${expected.selector} não satisfaz a expectativa após a ação observada.`]});
   };
   options?.interactions?.forEach((action,index)=>action.expect?.forEach((expected,i)=>inspect(expected,report.interactions?.[index]?.observations?.find(observed=>observed.selector===expected.selector),`action-${index}-${i}`)));
   const final=report.frames.at(-1);
@@ -56,7 +56,7 @@ export function visualObservations(report:RenderReport){
   const final=report.frames.at(-1);if(!final)return '';
   const issues=(final.telemetry??[]).slice(0,6).map(issue=>{
     const selector=issue.selector.split(',')[0].trim(),element=final.elements.find(e=>e.selector===selector);
-    return `${issue.selector}: ${issue.issue}, ${issue.detail}${element?`; boîte x=${Math.round(element.x)}, y=${Math.round(element.y)}, ${Math.round(element.width)}×${Math.round(element.height)}; police ${element.fontSize??'?'}px; vérifier le conteneur et sa règle de mise en page`:''}`;
+    return `${issue.selector}: ${issue.issue}, ${issue.detail}${element?`; caixa x=${Math.round(element.x)}, y=${Math.round(element.y)}, ${Math.round(element.width)}×${Math.round(element.height)}; fonte ${element.fontSize??'?'}px; verifique o contêiner e sua regra de layout`:''}`;
   });
-  return issues.length?`Observations WebKit localisées : ${issues.join(' | ')}`:'';
+  return issues.length?`Observações WebKit localizadas: ${issues.join(' | ')}`:'';
 }

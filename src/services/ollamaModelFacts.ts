@@ -7,7 +7,7 @@ export async function readOllamaModelInfo(baseUrl:string,model:string,signal:Abo
  signal.throwIfAborted();
  if(isNativeSolar())return abortable(invoke<OllamaModelInfo>("ollama_model_info",{baseUrl,model}),signal);
  const response=await providerFetch(ollamaUrl(baseUrl,"/api/show"),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({model}),signal});
- if(!response.ok)throw Error(`Inspection Ollama indisponible (HTTP ${response.status}).`);
+ if(!response.ok)throw Error(`Inspeção do Ollama indisponível (HTTP ${response.status}).`);
  return response.json();
 }
 export function modelFacts(info:OllamaModelInfo){

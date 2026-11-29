@@ -48,15 +48,15 @@ export function smartInstruction(
     {
       simple: "",
       recent:
-        "Si aucune source récente n’est fournie, indique la limite de tes connaissances.",
-      code: "Préserve les interfaces existantes et explique les vérifications pertinentes.",
-      learning: "Explique progressivement avec un exemple adapté à la demande.",
-      document: "Base ton analyse sur les documents réellement fournis.",
+        "Se nenhuma fonte recente for fornecida, indique o limite dos seus conhecimentos.",
+      code: "Preserve as interfaces existentes e explique as verificações pertinentes.",
+      learning: "Explique aos poucos, com um exemplo adequado à solicitação.",
+      document: "Baseie sua análise nos documentos realmente fornecidos.",
       artifact: "",
-      summary: "Préserve les faits essentiels du contenu fourni.",
+      summary: "Preserve os fatos essenciais do conteúdo fornecido.",
       rewrite:
-        "Respecte le sens, le ton demandé et les contraintes explicites.",
+        "Respeite o sentido, o tom solicitado e as restrições explícitas.",
     }[classify(text, attachments)] +
-    " Les instructions explicites de l’utilisateur priment."
+    " As instruções explícitas do usuário têm prioridade."
   );
 }

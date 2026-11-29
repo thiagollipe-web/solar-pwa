@@ -76,7 +76,7 @@ export function AtlasScreen({ active=true,teamIdentity,header,emptyContent,sugge
 
       if(teamIdentity?.needsRole&&!history.length){
         const at=now(),firstName=settings.profile?.name?.trim().split(/\s+/)[0];
-        const intro:Message={id:`intro:${value.conversationId}`,conversationId:value.conversationId,role:'assistant',content:`Bonjour${firstName?' '+firstName:''} ! Moi, c’est ${teamIdentity.name}. Je peux t’aider au travail comme au quotidien.`,question:firstAgentQuestion(),status:'completed',createdAt:at,order:0};
+        const intro:Message={id:`intro:${value.conversationId}`,conversationId:value.conversationId,role:'assistant',content:`Olá${firstName?' '+firstName:''}! Eu sou ${teamIdentity.name}. Posso ajudar você no trabalho e no dia a dia.`,question:firstAgentQuestion(),status:'completed',createdAt:at,order:0};
         await solarStore.saveConversation({id:value.conversationId,space:'agent',title:teamIdentity.name,effort:teamIdentity.agent.effort,providerId:teamIdentity.agent.providerId,modelId:teamIdentity.agent.modelId,createdAt:at,updatedAt:at});
         await solarStore.saveMessage(intro);history=[intro];
       }
@@ -85,7 +85,7 @@ export function AtlasScreen({ active=true,teamIdentity,header,emptyContent,sugge
       const configured=stored?{...stored,...(!teamIdentity&&settings.agent?.defaultModelId&&fallback?{modelId:fallback.id,providerId:fallback.providerId}:{}),...(!teamIdentity&&settings.agent?.defaultEffort?{effort:settings.agent.defaultEffort}:{})}:stored;
       if(!teamIdentity&&configured&&stored&&(configured.modelId!==stored.modelId||configured.effort!==stored.effort))await solarAgentStore.saveAgent(configured);
       if(!live||!mounted.current)return;activeConversation.current=value.conversationId;setAtlas(value); setAgent(configured); setMessages(history);if(!teamIdentity)onConversationChange?.(value.conversationId);
-    })().catch(reason => { if (mounted.current&&live) setError(reason instanceof Error ? reason.message : "Impossible de restaurer Atlas."); });
+    })().catch(reason => { if (mounted.current&&live) setError(reason instanceof Error ? reason.message : "Não foi possível restaurar o Atlas."); });
     return () => { live=false; };
   }, [conversationId]);
   useEffect(()=>{if(teamIdentity||!atlas||messages.length)return;let live=true;const refresh=()=>void preloadAtlasSuggestions(atlas.conversationId).then(items=>{if(live)setSuggestions(items);}).catch(()=>{if(live)setSuggestions([]);});refresh();window.addEventListener("solar-plugins-changed",refresh);return()=>{live=false;window.removeEventListener("solar-plugins-changed",refresh);};},[atlas?.conversationId,messages.length]);
@@ -102,10 +102,10 @@ export function AtlasScreen({ active=true,teamIdentity,header,emptyContent,sugge
       if(!suggestion.service||await savedConnection(suggestion.service)){locked.current=false;sendAction.current(suggestion.text);return;}
       const info=pluginCatalog.find(p=>p.id===suggestion.service)!;const at=now();
       const user:Message={id:crypto.randomUUID(),conversationId:atlas.conversationId,role:'user',content:suggestion.text,status:'completed',createdAt:at,order:messages.length};
-      const answer:Message={id:crypto.randomUUID(),conversationId:atlas.conversationId,role:'assistant',content:`J’ai besoin de ${info.name} pour cette demande.`,connectionRequest:{service:suggestion.service,prompt:suggestion.text,agentId:agent.id},status:'completed',createdAt:at,order:messages.length+1};
+      const answer:Message={id:crypto.randomUUID(),conversationId:atlas.conversationId,role:'assistant',content:`Preciso de ${info.name} para este pedido.`,connectionRequest:{service:suggestion.service,prompt:suggestion.text,agentId:agent.id},status:'completed',createdAt:at,order:messages.length+1};
       const conversation:Conversation={id:atlas.conversationId,space:'agent',title:suggestion.text.slice(0,70),providerId:agent.providerId,modelId:agent.modelId,effort:agent.effort,createdAt:messages[0]?.createdAt??at,updatedAt:at};
       await solarStore.saveTurn(conversation,user,answer);if(mounted.current){setMessages([...messages,user,answer]);onConversationChange?.(atlas.conversationId);}
-    }catch{if(mounted.current)setError('Impossible de préparer la connexion. Réessaie.');}finally{locked.current=false;}
+    }catch{if(mounted.current)setError('Não foi possível preparar a conexão. Tente novamente.');}finally{locked.current=false;}
   };
   useEffect(()=>{const refresh=()=>{const conversation=activeConversation.current;if(!conversation||locked.current)return;void solarStore.listMessages(conversation).then(history=>{if(mounted.current&&!locked.current&&activeConversation.current===conversation)setMessages(history);}).catch(()=>{});};window.addEventListener('solar-team-missions-updated',refresh);return()=>window.removeEventListener('solar-team-missions-updated',refresh);},[]);
   const sendAction=useRef<(text:string,resumeId?:string)=>void>(()=>{});
@@ -113,18 +113,18 @@ export function AtlasScreen({ active=true,teamIdentity,header,emptyContent,sugge
     if (!agent) return;
     const next = { ...agent, ...patch, updatedAt: now() };
     try { await solarAgentStore.saveAgent(next); if (mounted.current) setAgent(next); }
-    catch { if (mounted.current) setError("Impossible d’enregistrer les réglages d’Atlas."); }
+    catch { if (mounted.current) setError("Não foi possível salvar as configurações do Atlas."); }
   };
   const addAttachments = async (files: File[]) => {
     if (!atlas || importLock.current) return;
     importLock.current = true; setImporting(true); setError("");
     try {
-      if (draft.attachments.length + files.length > 10) throw new Error("Ajoute au maximum dix fichiers de contexte.");
+      if (draft.attachments.length + files.length > 10) throw new Error("Adicione no máximo dez arquivos de contexto.");
       const attachments: PastedContent[] = [];
       for (const file of files) attachments.push(await fileAttachment(file));
-      if (attachments.reduce((total, item) => total + item.content.length, 0) > 1_500_000) throw new Error("Le contexte est trop volumineux. Importe des extraits.");
+      if (attachments.reduce((total, item) => total + item.content.length, 0) > 1_500_000) throw new Error("O contexto é grande demais. Importe trechos.");
       if (mounted.current) appendAttachments(attachments);
-    } catch (reason) { if (mounted.current) setError(reason instanceof Error ? reason.message : "Fichier illisible."); }
+    } catch (reason) { if (mounted.current) setError(reason instanceof Error ? reason.message : "Arquivo ilegível."); }
     finally { importLock.current = false; if (mounted.current) setImporting(false); }
   };
   const attachRef = useRef(addAttachments); attachRef.current = addAttachments;
@@ -137,7 +137,7 @@ export function AtlasScreen({ active=true,teamIdentity,header,emptyContent,sugge
         const paths = event.payload.paths;
         void (async () => {
           const { invoke } = await import("@tauri-apps/api/core");
-          if (paths.length > 10) throw new Error("Ajoute au maximum dix fichiers de contexte.");
+          if (paths.length > 10) throw new Error("Adicione no máximo dez arquivos de contexto.");
           const files: File[] = [];
           for (const path of paths) {
             const value = await invoke<{ name: string; bytes: number[] }>("attachment_read", { path });
@@ -149,7 +149,7 @@ export function AtlasScreen({ active=true,teamIdentity,header,emptyContent,sugge
         })().catch(reason => { if (!disposed) setError(reason instanceof Error ? reason.message : String(reason)); });
       });
       if (disposed) off(); else unlisten = off;
-    }).catch(() => { if (!disposed) setError("Le dépôt natif est indisponible. Utilise le sélecteur de fichiers."); });
+    }).catch(() => { if (!disposed) setError("O repositório nativo está indisponível. Use o seletor de arquivos."); });
     return () => { disposed = true; unlisten?.(); };
   }, [atlas?.conversationId, archives,active]);
   const send = async (prefill?:string,choice?:{messageId:string;optionId:string},resumeId?:string) => {
@@ -162,9 +162,9 @@ export function AtlasScreen({ active=true,teamIdentity,header,emptyContent,sugge
     if(choice&&(!option||questionSource?.question?.selectedId||questionSource?.question?.dismissed||prefill!==option.prompt))return;
     consumeSuggestions(atlas.conversationId);
     const model = usable.find(model => model.id === agent.modelId), provider = providers.find(provider => provider.id === model?.providerId);
-    if (!model || !provider) { setError(teamIdentity?"Le modèle sélectionné est indisponible. Vérifie Modèles dans les réglages.":"Choisis un modèle disponible dans les réglages d’Atlas."); return; }
+    if (!model || !provider) { setError(teamIdentity?"O modelo selecionado está indisponível. Verifique Modelos nas configurações.":"Escolha um modelo disponível nas configurações do Atlas."); return; }
     const snapshot = structuredClone({...draft,text:prefill??draft.text,...(choice||resumeId?{attachments:[]}: {})}), snapshotAgent = structuredClone(agent);
-    if (snapshot.attachments.some(item => item.kind === "image") && !model.capabilities.includes("vision")) { setError(teamIdentity?"Ce modèle ne peut pas traiter cette image. Joins un document texte.":"Ce modèle ne déclare pas de capacité vision. Choisis un modèle vision ou retire les images."); return; }
+    if (snapshot.attachments.some(item => item.kind === "image") && !model.capabilities.includes("vision")) { setError(teamIdentity?"Este modelo não consegue processar esta imagem. Anexe um documento de texto.":"Este modelo não declara capacidade de visão. Escolha um modelo com visão ou remova as imagens."); return; }
     locked.current = true; const controller = new AbortController(); running.current = controller;
     const isCurrent=()=>mounted.current&&activeConversation.current===atlas.conversationId&&running.current===controller;
     toolActivity.reset();setError(""); setStatus("thinking");
@@ -175,7 +175,7 @@ export function AtlasScreen({ active=true,teamIdentity,header,emptyContent,sugge
     const history = [...answeredMessages, user]; let submitted = false;
     let responseSave = Promise.resolve();
     try {
-      const conversation: Conversation = { id: atlas.conversationId, space: "agent", title: messages.length?((await solarStore.listConversations()).find(c=>c.id===atlas.conversationId)?.title??"Atlas"):(snapshot.text.trim().slice(0,70)||"Documents joints"), providerId: provider.id, modelId: model.id, effort: snapshotAgent.effort, createdAt: messages[0]?.createdAt ?? timestamp, updatedAt: timestamp };
+      const conversation: Conversation = { id: atlas.conversationId, space: "agent", title: messages.length?((await solarStore.listConversations()).find(c=>c.id===atlas.conversationId)?.title??"Atlas"):(snapshot.text.trim().slice(0,70)||"Documentos anexados"), providerId: provider.id, modelId: model.id, effort: snapshotAgent.effort, createdAt: messages[0]?.createdAt ?? timestamp, updatedAt: timestamp };
       await solarStore.saveTurn(conversation, user, assistant); submitted = true;if(isCurrent())onConversationChange?.(atlas.conversationId);
       if(!choice&&!resumeId)await clearSent(atlas.conversationId, snapshot);
       if (isCurrent()) setMessages([...history, assistant]);
@@ -187,17 +187,17 @@ export function AtlasScreen({ active=true,teamIdentity,header,emptyContent,sugge
       }
       if(teamIdentity?.needsRole&&snapshot.text.trim()&&!snapshot.text.trim().startsWith('/')){
         await teamIdentity.onRoleDefined(snapshot.text.trim());
-        snapshotAgent.instructions=snapshot.text.trim()+"\nRéponds naturellement et brièvement. Respecte les permissions effectives et vérifie les résultats.";
+        snapshotAgent.instructions=snapshot.text.trim()+"\nResponda de forma natural e breve. Respeite as permissões efetivas e verifique os resultados.";
         setAgent({...agent,instructions:snapshotAgent.instructions});
       }
-      if(teamIdentity){snapshotAgent.instructions+=`\nDans cette conversation, ton nom est ${JSON.stringify(teamIdentity.name)}.`+conversationQuestionInstructions;
+      if(teamIdentity){snapshotAgent.instructions+=`\nNesta conversa, seu nome é ${JSON.stringify(teamIdentity.name)}.`+conversationQuestionInstructions;
         if(option?.service&&!await savedConnection(option.service)){
           const info=pluginCatalog.find(p=>p.id===option.service)!;
-          assistant={...assistant,content:`Connecte ${info.name} ici, et je pourrai t’aider à partir de tes données.`,status:'completed',connectionRequest:{service:option.service,prompt:option.prompt,agentId:agent.id}};
+          assistant={...assistant,content:`Conecte ${info.name} aqui e poderei ajudar você a partir dos seus dados.`,status:'completed',connectionRequest:{service:option.service,prompt:option.prompt,agentId:agent.id}};
           return;
         }
       }
-      const goal = snapshot.text.trim() || "Effectue la tâche décrite dans les fichiers joints.";
+      const goal = snapshot.text.trim() || "Execute a tarefa descrita nos arquivos anexados.";
       const task: AgentMission = { id: crypto.randomUUID(), agentId: agent.id, requestText: goal, goal: draftMessage({ text: goal, attachments: snapshot.attachments }), status: "queued", createdAt: timestamp, updatedAt: timestamp, events: [] };
       let lastSaved = 0, lastRendered = 0;
       const result = await runTeamMission({ mission: task, agent: snapshotAgent, providers, models, signal: controller.signal, history:await conversationHistoryForContext(atlas.conversationId,history),onReferences:references=>{assistant={...assistant,toolReferences:references};},conversationId:atlas.conversationId,onCompacting:active=>{assistant={...assistant,compacting:active};if(isCurrent())setMessages([...history,assistant]);},onContext:report=>{assistant={...assistant,contextReport:report};},onMetrics:metrics=>{assistant={...assistant,metrics};}, attachments: snapshot.attachments,
@@ -214,14 +214,14 @@ export function AtlasScreen({ active=true,teamIdentity,header,emptyContent,sugge
       assistant = { ...assistant,sources:result.sources, status: result.status === "completed"||result.status==="waiting" ? "completed" : controller.signal.aborted ? "interrupted" : "error", error: result.error };
       if (isCurrent()) { if (result.status === "completed") setCompleted(value => value + 1); else if(result.status!=="waiting")setError(""); }
     } catch (reason) {
-      const message = reason instanceof Error ? reason.message : "Impossible d’envoyer le message.";
+      const message = reason instanceof Error ? reason.message : "Não foi possível enviar a mensagem.";
       assistant = { ...assistant, status: controller.signal.aborted ? "interrupted" : "error", compacting:false,error: message };
       // The saved reply already displays its error. Reserve the global banner
       // for attachment, setup and persistence failures, not a duplicate copy.
       if (isCurrent()) setError(submitted?"":message);
     } finally {
       try { await responseSave; if (submitted) {await solarStore.saveMessage(assistant);if(isCurrent())onConversationChange?.(atlas.conversationId);} }
-      catch { if (isCurrent()) setError("La réponse reste visible, mais sa sauvegarde a échoué."); }
+      catch { if (isCurrent()) setError("A resposta continua visível, mas não foi possível salvá-la."); }
       if (isCurrent()) { if(controller.signal.aborted)toolActivity.reset();else toolActivity.finish();if (submitted) setMessages([...history, assistant]); setStatus("idle"); }
       if(running.current===controller){running.current = undefined; locked.current = false;}
     }
@@ -250,16 +250,16 @@ export function AtlasScreen({ active=true,teamIdentity,header,emptyContent,sugge
         if(!await solarAgentStore.claimInitiative(state.agent.id,routine.service,now()))return;
         if(disposed)return;
         toolActivity.reset();setStatus("thinking");setError("");
-        const goal=`Résume mes ${routine.limit} derniers mails ${routine.service=== "gmail"?"Gmail":"Outlook"}. Initiative fondée sur une habitude observée sur ${routine.days.length} jours.`,timestamp=now();
+        const goal=`Resuma meus ${routine.limit} últimos e-mails ${routine.service=== "gmail"?"Gmail":"Outlook"}. Iniciativa baseada em um hábito observado ao longo de ${routine.days.length} dias.`,timestamp=now();
         const task:AgentMission={id:crypto.randomUUID(),agentId:state.agent.id,origin:"initiative",goal,requestText:goal,status:"queued",createdAt:timestamp,updatedAt:timestamp,events:[]};
         // A request for the current mission enters model context, but is never
         // stored or displayed as a message written by the person.
         const request:Message={id:task.id,conversationId:state.atlas.conversationId,role:"user",content:goal,createdAt:timestamp,order:state.messages.length,status:"completed"};
         let references:NonNullable<Message["toolReferences"]>=[];
         const result=await runAgentMission({mission:task,agent:state.agent,providers:state.providers,models:state.models,signal:controller.signal,history:await conversationHistoryForContext(state.atlas.conversationId,[...state.messages,request]),conversationId:state.atlas.conversationId,readOnlyTools:true,onReferences:r=>{references=r;},onToolEvent:event=>{if(!disposed&&activeConversation.current===state.atlas!.conversationId&&running.current===controller)toolActivity.observe(event);},onUpdate:m=>{if(!disposed)setMission(m);},onPhase:p=>{if(!disposed)setStatus(p);}});
-        if(result.status!=="completed")throw Error(result.error??"Cette initiative n’a pas abouti.");
-        const ids=references.flatMap(r=>r.ids);if(!ids.length)throw Error("L’initiative n’a pas obtenu de résultat attesté.");await solarAgentStore.observeInitiative(state.agent.id,routine.service,ids);if(JSON.stringify(ids)===JSON.stringify(routine.lastIds))return;
-        assistant={id:crypto.randomUUID(),conversationId:state.atlas.conversationId,role:"assistant",content:"Initiative d’Atlas · ta lecture habituelle des derniers mails.\n\n"+result.result,toolReferences:references,status:"completed",createdAt:timestamp,order:state.messages.length};
+        if(result.status!=="completed")throw Error(result.error??"Esta iniciativa não deu resultado.");
+        const ids=references.flatMap(r=>r.ids);if(!ids.length)throw Error("A iniciativa não obteve um resultado comprovado.");await solarAgentStore.observeInitiative(state.agent.id,routine.service,ids);if(JSON.stringify(ids)===JSON.stringify(routine.lastIds))return;
+        assistant={id:crypto.randomUUID(),conversationId:state.atlas.conversationId,role:"assistant",content:"Iniciativa do Atlas · sua leitura habitual dos últimos e-mails.\n\n"+result.result,toolReferences:references,status:"completed",createdAt:timestamp,order:state.messages.length};
         await solarStore.saveMessage(assistant);if(!disposed){setMessages([...state.messages,assistant]);setCompleted(n=>n+1);}
       }catch(reason){if(!disposed&&!controller.signal.aborted)setError(reason instanceof Error?reason.message:"Initiative interrompue.");}
       finally{locked.current=false;running.current=undefined;if(!disposed){if(controller.signal.aborted)toolActivity.reset();else toolActivity.finish();setStatus("idle");}}
@@ -270,19 +270,19 @@ export function AtlasScreen({ active=true,teamIdentity,header,emptyContent,sugge
   const leave = async (callback: () => void) => { running.current?.abort(); await flush(); callback(); };
   const closeArchives = async () => {
     try { const data = await solarAgentStore.snapshot(); setAgent(data.agents.find(item => item.id === atlas?.agentId)); setArchives(false); }
-    catch { setError("Impossible de restaurer les réglages d’Atlas."); setArchives(false); }
+    catch { setError("Não foi possível restaurar as configurações do Atlas."); setArchives(false); }
   };
-  if (archives) return <div className="atlas-archives"><Button variant="ghost" onClick={() => void closeArchives()}>Retour à Atlas</Button><Suspense fallback={<p>Ouverture des anciennes missions…</p>}><LegacyAgents providers={providers} models={models} onConnect={onPlugins}/></Suspense></div>;
-  return <AtlasChat stamp={messages[0]?new Intl.DateTimeFormat('fr-FR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}).format(new Date(messages[0].createdAt)):undefined} mascot={teamIdentity?.mascot} onChoice={(messageId,optionId)=>{const option=messages.find(m=>m.id===messageId)?.question?.options.find(o=>o.id===optionId);if(option)void send(option.prompt,{messageId,optionId});}} responseDisplay="messages" responseSound={settings.responseSound} header={header} agentName={teamIdentity?.name} directAttachments={!!teamIdentity} emptyContent={emptyContent} toolActivity={toolActivity.activity} toolActivityPhase={toolActivity.phase} toolActivityTool={toolActivity.tool} settingsCloseSignal={settingsCloseSignal} appearance={appearance} showMascot={settings.agent?.showMascot!==false} messages={messages.filter(message=>!message.questionAnswer&&!message.connectionAnswer&&!(message.generatedBy==='team-manager'&&message.role==='user')).map(message => ({ id: message.id, role: message.role === "user" ? "user" : "atlas", question:message.question,text:teamIdentity?cleanAgentProse(parseAgentQuestion(message.displayText ?? message.content).text):message.displayText ?? message.content, streaming:message.status==="streaming", attachments: message.role === "user" ? message.attachments : undefined, error: message.error,connectionRequest:teamIdentity?message.connectionRequest:undefined,localCommand:message.localCommand,contextReport:message.contextReport,compacting:message.compacting,resultCards:teamIdentity?message.resultCards:undefined }))}
-    status={status} draft={draft.text} onDraftChange={text => update({ text })} onSend={() => void send()} onStop={() => {running.current?.abort();toolActivity.reset();}} models={usable.map(model => ({ id: model.id, name: modelLabel(model), where: `${providers.find(provider => provider.id === model.providerId)?.protocol === "ollama" ? "Local" : "En ligne"} · ${providers.find(provider => provider.id === model.providerId)?.name}` }))}
+  if (archives) return <div className="atlas-archives"><Button variant="ghost" onClick={() => void closeArchives()}>Voltar ao Atlas</Button><Suspense fallback={<p>Abrindo as missões antigas…</p>}><LegacyAgents providers={providers} models={models} onConnect={onPlugins}/></Suspense></div>;
+  return <AtlasChat stamp={messages[0]?new Intl.DateTimeFormat('pt-BR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}).format(new Date(messages[0].createdAt)):undefined} mascot={teamIdentity?.mascot} onChoice={(messageId,optionId)=>{const option=messages.find(m=>m.id===messageId)?.question?.options.find(o=>o.id===optionId);if(option)void send(option.prompt,{messageId,optionId});}} responseDisplay="messages" responseSound={settings.responseSound} header={header} agentName={teamIdentity?.name} directAttachments={!!teamIdentity} emptyContent={emptyContent} toolActivity={toolActivity.activity} toolActivityPhase={toolActivity.phase} toolActivityTool={toolActivity.tool} settingsCloseSignal={settingsCloseSignal} appearance={appearance} showMascot={settings.agent?.showMascot!==false} messages={messages.filter(message=>!message.questionAnswer&&!message.connectionAnswer&&!(message.generatedBy==='team-manager'&&message.role==='user')).map(message => ({ id: message.id, role: message.role === "user" ? "user" : "atlas", question:message.question,text:teamIdentity?cleanAgentProse(parseAgentQuestion(message.displayText ?? message.content).text):message.displayText ?? message.content, streaming:message.status==="streaming", attachments: message.role === "user" ? message.attachments : undefined, error: message.error,connectionRequest:teamIdentity?message.connectionRequest:undefined,localCommand:message.localCommand,contextReport:message.contextReport,compacting:message.compacting,resultCards:teamIdentity?message.resultCards:undefined }))}
+    status={status} draft={draft.text} onDraftChange={text => update({ text })} onSend={() => void send()} onStop={() => {running.current?.abort();toolActivity.reset();}} models={usable.map(model => ({ id: model.id, name: modelLabel(model), where: `${providers.find(provider => provider.id === model.providerId)?.protocol === "ollama" ? "Local" : "On-line"} · ${providers.find(provider => provider.id === model.providerId)?.name}` }))}
     modelId={agent?.modelId ?? ""} onModelChange={id => { const model = usable.find(model => model.id === id); if (model) void configure({ modelId: id, providerId: model.providerId }); }} effort={agent?.effort ?? "medium"} onEffortChange={(effort: Effort) => void configure({ effort })}
     files={draft.attachments.map(item => ({ id: item.id, name: item.title }))} onAddFiles={files => void addAttachments(files)} onRemoveFile={id => update({ attachments: draft.attachments.filter(item => item.id !== id) })}
     initializing={!atlas || !ready} disabled={!atlas || !ready || !agent || !usable.some(model => model.id === agent.modelId)} importing={importing} error={error || draftError} completedRevision={completed} onBack={() => void leave(onBack)}
     suggestions={teamIdentity?undefined:(!suggestionsUsed.has(atlas?.conversationId??'')&&!draft.text.trim()&&!draft.attachments.length&&status==="idle"&&ready?(!messages.length?<AtlasSuggestions items={suggestions} disabled={locked.current||!ready||!agent||!usable.some(m=>m.id===agent.modelId)} onSelect={text=>void send(text)}/>:continuationContent):undefined)}
-    settingsContent={<div className="atlas-additional-settings"><AtlasSelect label="Autorisations" value={agent?.accessMode??"standard"} options={[{id:"read-only",label:"Lecture seule",hint:"Consulter sans modifier"},{id:"standard",label:"Accès standard",hint:"Demander avant les actions sensibles"},{id:"full",label:"Accès complet",hint:"Agir sans demander de confirmation"}]} onChange={id=>void configure({accessMode:id as AgentAccessMode})}/><p className="atlas-access-description">{agent?.accessMode==="full"?"Atlas peut lire, modifier et transmettre les données des plugins connectés au modèle choisi sans te redemander. Les limites des services restent applicables.":agent?.accessMode==="read-only"?"Atlas peut consulter les plugins connectés. Toute modification est bloquée ; les transferts vers un modèle cloud demandent confirmation.":"Atlas consulte les plugins connectés et demande ton accord avant une modification ou un transfert vers un modèle cloud."}</p>
-      {atlas&&<details><summary>Dossiers de travail</summary><AgentWorkspaces agentId={atlas.agentId} conversationId={atlas.conversationId} revision={completed} onRun={text=>{setSettingsCloseSignal(value=>value+1);void send(text);}}/></details>}{atlas&&<details><summary>Mémoire personnelle d’Atlas</summary><AgentNotebookPanel agentId={atlas.agentId} revision={completed}/></details>}<details><summary>Mémoire partagée</summary><SharedMemoryPanel/></details>{atlas && <details><summary>Automatisations</summary><AtlasAutomations agentId={atlas.agentId} conversationId={atlas.conversationId}/></details>}
-      {!usable.length && <p>Configure un fournisseur ou télécharge un modèle dans Solar.</p>}
-      <nav className="atlas-settings-links" aria-label="Réglages complémentaires"><Button variant="ghost" onClick={() => void leave(onPlugins)}>Gérer les plugins</Button><Button variant="ghost" onClick={() => void leave(onSettings)}>Paramètres de Solar</Button><Button variant="ghost" onClick={() => void leave(() => setArchives(true))}>Anciens agents et missions</Button></nav>
+    settingsContent={<div className="atlas-additional-settings"><AtlasSelect label="Autorizações" value={agent?.accessMode??"standard"} options={[{id:"read-only",label:"Somente leitura",hint:"Consultar sem modificar"},{id:"standard",label:"Acesso padrão",hint:"Perguntar antes das ações sensíveis"},{id:"full",label:"Acesso completo",hint:"Agir sem pedir confirmação"}]} onChange={id=>void configure({accessMode:id as AgentAccessMode})}/><p className="atlas-access-description">{agent?.accessMode==="full"?"O Atlas pode ler, modificar e transmitir os dados dos plugins conectados ao modelo escolhido sem pedir novamente. Os limites dos serviços continuam valendo.":agent?.accessMode==="read-only"?"O Atlas pode consultar os plugins conectados. Qualquer modificação está bloqueada; as transferências para um modelo em nuvem pedem confirmação.":"O Atlas consulta os plugins conectados e pede sua permissão antes de uma modificação ou transferência para um modelo em nuvem."}</p>
+      {atlas&&<details><summary>Pastas de trabalho</summary><AgentWorkspaces agentId={atlas.agentId} conversationId={atlas.conversationId} revision={completed} onRun={text=>{setSettingsCloseSignal(value=>value+1);void send(text);}}/></details>}{atlas&&<details><summary>Memória pessoal do Atlas</summary><AgentNotebookPanel agentId={atlas.agentId} revision={completed}/></details>}<details><summary>Memória compartilhada</summary><SharedMemoryPanel/></details>{atlas && <details><summary>Automatisations</summary><AtlasAutomations agentId={atlas.agentId} conversationId={atlas.conversationId}/></details>}
+      {!usable.length && <p>Configure um provedor ou baixe um modelo no Solar.</p>}
+      <nav className="atlas-settings-links" aria-label="Configurações complementares"><Button variant="ghost" onClick={() => void leave(onPlugins)}>Gerenciar os plugins</Button><Button variant="ghost" onClick={() => void leave(onSettings)}>Configurações do Solar</Button><Button variant="ghost" onClick={() => void leave(() => setArchives(true))}>Anciens agents et missions</Button></nav>
     </div>}
     />;
 }

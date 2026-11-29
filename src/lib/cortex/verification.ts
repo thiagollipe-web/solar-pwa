@@ -10,16 +10,16 @@ export async function verifyCode(changes: AgentFileChange[], context: SelectedPr
     for (const tag of ["style","script"]) {
       const opening=(change.after.match(new RegExp(`<${tag}(?:\\s[^>]*)?>`,"gi"))??[]).length;
       const closing=(change.after.match(new RegExp(`</${tag}\\s*>`,"gi"))??[]).length;
-      if(opening!==closing) checks.push({type:"structure",file:change.path,validatorId:`html:${change.path}:${tag}`,status:"failed",success:false,output:`STRUCTURE HTML : balises ${tag} déséquilibrées (${opening} ouverture, ${closing} fermeture). Restaurer les balises avant de corriger CSS/JS.`});
+      if(opening!==closing) checks.push({type:"structure",file:change.path,validatorId:`html:${change.path}:${tag}`,status:"failed",success:false,output:`ESTRUTURA HTML: tags ${tag} desequilibradas (${opening} de abertura, ${closing} de fechamento). Restaure as tags antes de corrigir CSS/JS.`});
     }
   }
-  if (intent.taskType !== "question") checks.push({ type: "intent", success: changes.length > 0, status: changes.length ? "passed" : "failed", output: changes.length ? "Des modifications concrètes sont proposées. Les exigences sémantiques restent à examiner." : "La tâche demande une modification mais aucun fichier n’a changé." });
+  if (intent.taskType !== "question") checks.push({ type: "intent", success: changes.length > 0, status: changes.length ? "passed" : "failed", output: changes.length ? "Modificações concretas são propostas. As exigências semânticas ainda precisam ser examinadas." : "A tarefa pede uma modificação, mas nenhum arquivo mudou." });
   for (const criterion of criteria.filter(c => c.kind !== "check")) {
     const change = changes.find(c => c.path === criterion.target);
     const exists = Boolean(change || project.files.includes(criterion.target));
     const text = change?.after ?? (exists && criterion.kind === "contains" ? await project.readFile(criterion.target, signal) : "");
     const passed = criterion.kind === "file" ? exists : Boolean(criterion.value && text.includes(criterion.value));
-    checks.push({ type: "intent", file: criterion.target, success: passed, status: passed ? "passed" : "failed", output: `${criterion.id}: ${passed ? "contrainte vérifiée" : "contrainte non satisfaite"}` });
+    checks.push({ type: "intent", file: criterion.target, success: passed, status: passed ? "passed" : "failed", output: `${criterion.id}: ${passed ? "restrição verificada" : "restrição não satisfeita"}` });
   }
   return checks;
 }
@@ -29,7 +29,7 @@ export async function verifyCode(changes: AgentFileChange[], context: SelectedPr
 export function surgicalErrorFeedback(checks: CortexVerification[]) {
   return checks.filter(check => check.status === "failed").map(check => {
     const lines = check.output.split("\n");
-    const hit = /AssertionError/.test(check.output) ? diagnosticExcerpt(check.output) : lines.find(line => /(?:ReferenceError|TypeError|SyntaxError|Export invalide|error\[|TS\d+|error:)/i.test(line)) ?? lines.find(line => /(?:^|\s)(?:[^\s:]+\.(?:ts|tsx|js|jsx|cjs|mjs|rs|swift):\d+)/i.test(line)) ?? lines.find(line => line.trim()) ?? "Échec sans détail exploitable.";
+    const hit = /AssertionError/.test(check.output) ? diagnosticExcerpt(check.output) : lines.find(line => /(?:ReferenceError|TypeError|SyntaxError|Export invalide|Export inválido|error\[|TS\d+|error:)/i.test(line)) ?? lines.find(line => /(?:^|\s)(?:[^\s:]+\.(?:ts|tsx|js|jsx|cjs|mjs|rs|swift):\d+)/i.test(line)) ?? lines.find(line => line.trim()) ?? "Falha sem detalhe aproveitável.";
     const location = hit.match(/([\w./-]+\.(?:ts|tsx|js|jsx|rs|swift)):(\d+)(?::(\d+))?/i);
     return `${check.type}${location ? ` ${location[1]}:${location[2]}${location[3] ? `:${location[3]}` : ""}` : ""}: ${hit.trim().slice(0, 420)}`;
   }).slice(0, 6).join("\n");
@@ -65,30 +65,30 @@ const elementChanged = (a: RenderReport["frames"][number]["elements"][number], b
 ));
 
 export function assessRender(report: RenderReport, temporal: boolean, requirements = ""): CortexVerification[] {
-  if (!report.supported || !report.frames.length) return [{ type: "visual", success: false, status: "unavailable", output: "Aucun rendu capturé. La vérification visuelle n’a pas été effectuée." }];
+  if (!report.supported || !report.frames.length) return [{ type: "visual", success: false, status: "unavailable", output: "Nenhuma renderização capturada. A verificação visual não foi realizada." }];
   if(report.captureMode==='remotion'){
     const images=report.frames.every(frame=>frame.image?.startsWith('data:image/png;base64,')&&frame.raster?.length===768);
     const success=images&&!report.errors.length;
-    return [{type:'visual',validatorId:'v5-remotion-frames',status:success?'passed':'failed',success,output:`Remotion : ${report.frames.length} images PNG capturées, échantillonnage raster ${images?'présent':'incomplet'}, erreurs ${report.errors.length}. Le DOM WebKit, l’accessibilité et la qualité artistique ne sont pas attestés.`}];
+    return [{type:'visual',validatorId:'v5-remotion-frames',status:success?'passed':'failed',success,output:`Remotion: ${report.frames.length} imagens PNG capturadas, amostragem raster ${images?'presente':'incompleta'}, erros ${report.errors.length}. O DOM WebKit, a acessibilidade e a qualidade artística não são atestados.`}];
   }
   const errors = [...report.errors];
   for (const frame of report.frames) {
-    if (frame.overflow > 2) errors.push(`Débordement horizontal ${frame.overflow}px à ${frame.timestamp}ms.`);
-    if ((frame.overflowY ?? 0) > report.height * .5) errors.push(`Débordement vertical important ${frame.overflowY}px à ${frame.timestamp}ms.`);
+    if (frame.overflow > 2) errors.push(`Transbordamento horizontal de ${frame.overflow}px aos ${frame.timestamp}ms.`);
+    if ((frame.overflowY ?? 0) > report.height * .5) errors.push(`Transbordamento vertical importante de ${frame.overflowY}px aos ${frame.timestamp}ms.`);
     for (const issue of frame.telemetry ?? []) errors.push(`${issue.selector}: ${issue.detail} (${issue.issue}) à ${frame.timestamp}ms.`);
   }
   const final = report.frames.at(-1)!;
   const clipped = final.elements.filter(element => element.opacity > .05 && (element.x < -2 || element.x + element.width > report.width + 2)).slice(0, 4);
-  if (clipped.length) errors.push(`Éléments coupés horizontalement : ${clipped.map(element => element.selector).join(", ")}.`);
+  if (clipped.length) errors.push(`Elementos cortados horizontalmente: ${clipped.map(element => element.selector).join(", ")}.`);
   const textSizes = final.elements.filter(element => element.text && element.fontSize).map(element => element.fontSize!);
-  const typography = textSizes.length ? `Tailles de texte observées ${Math.min(...textSizes).toFixed(0)}–${Math.max(...textSizes).toFixed(0)}px.` : "Typographie non mesurable dans les éléments ciblés.";
-  const checks: CortexVerification[] = [{ type: "visual", success: !errors.length, status: errors.length ? "failed" : "passed", measurement:report.referenceDifference,qualityMetrics:report.referenceDifference===undefined?undefined:{referenceDifference:report.referenceDifference},output: `${report.frames.length} captures réelles ${report.width}×${report.height}. ${errors.join(" ") || "Pas de débordement, découpe horizontale ni erreur JavaScript observé."} ${typography}${report.referenceDifference !== undefined ? ` Écart pixel moyen du rendu final à la référence : ${report.referenceDifference.toFixed(3)} (mesure, pas jugement esthétique).` : ""}` }];
+  const typography = textSizes.length ? `Tamanhos de texto observados: ${Math.min(...textSizes).toFixed(0)}–${Math.max(...textSizes).toFixed(0)}px.` : "Tipografia não mensurável nos elementos direcionados.";
+  const checks: CortexVerification[] = [{ type: "visual", success: !errors.length, status: errors.length ? "failed" : "passed", measurement:report.referenceDifference,qualityMetrics:report.referenceDifference===undefined?undefined:{referenceDifference:report.referenceDifference},output: `${report.frames.length} capturas reais ${report.width}×${report.height}. ${errors.join(" ") || "Sem transbordamento, corte horizontal nem erro de JavaScript observado."} ${typography}${report.referenceDifference !== undefined ? ` Diferença média de pixels da renderização final em relação à referência: ${report.referenceDifference.toFixed(3)} (medida, não julgamento estético).` : ""}` }];
   if (temporal) {
     const issues: string[] = [];
-    if (report.frames.length < 5) issues.push("Moins de cinq instants capturés.");
+    if (report.frames.length < 5) issues.push("Menos de cinco instantes capturados.");
     const first = report.frames[0], last = report.frames.at(-1)!;
     const moved = report.frames.slice(1).some(frame => first.elements.some(element => elementChanged(element, frame.elements.find(next=>next.selector===element.selector))));
-    if (!moved) issues.push("Aucun changement visuel mesuré entre le début et la fin de la séquence.");
+    if (!moved) issues.push("Nenhuma mudança visual medida entre o início e o fim da sequência.");
     const target = temporalSampleTimes(requirements).at(-2) ?? 700;
     const hasExplicitDuration = /(\d+(?:[.,]\d+)?)\s*(?:ms|millisecond(?:e)?s?|s|seconde(?:s)?)/i.test(requirements);
     let lastMotionAt = 0; let largestJump = 0;
@@ -104,10 +104,10 @@ export function assessRender(report: RenderReport, temporal: boolean, requiremen
       }
       if (changed) lastMotionAt = after.timestamp;
     }
-    if (largestJump > Math.max(report.width, report.height) * .75) issues.push(`Saut spatial important mesuré (${largestJump.toFixed(0)}px entre deux captures).`);
-    if (hasExplicitDuration && !/boucle|loop|infinite|infini/i.test(requirements) && lastMotionAt > target + 40) issues.push(`Le mouvement reste actif à ${lastMotionAt}ms alors que la durée demandée se termine vers ${target}ms.`);
-    if (/prefers-reduced-motion|mouvement réduit/i.test(requirements) && report.frames.some(frame => frame.reducedMotion === undefined)) issues.push("La préférence de mouvement réduit n’a pas pu être mesurée.");
-    checks.push({ type: "temporal", success: !issues.length, status: issues.length ? "failed" : "passed", output: issues.join(" ") || `Positions, dimensions, transformations, opacité et filtre mesurés sur ${report.frames.length} instants; dernier changement observé à ${lastMotionAt}ms.` });
+    if (largestJump > Math.max(report.width, report.height) * .75) issues.push(`Salto espacial importante medido (${largestJump.toFixed(0)}px entre duas capturas).`);
+    if (hasExplicitDuration && !/boucle|loop|infinite|infini/i.test(requirements) && lastMotionAt > target + 40) issues.push(`O movimento continua ativo aos ${lastMotionAt}ms, embora a duração solicitada termine por volta de ${target}ms.`);
+    if (/prefers-reduced-motion|mouvement réduit/i.test(requirements) && report.frames.some(frame => frame.reducedMotion === undefined)) issues.push("A preferência de movimento reduzido não pôde ser medida.");
+    checks.push({ type: "temporal", success: !issues.length, status: issues.length ? "failed" : "passed", output: issues.join(" ") || `Posições, dimensões, transformações, opacidade e filtro medidos em ${report.frames.length} instantes; última mudança observada aos ${lastMotionAt}ms.` });
   }
   return checks;
 }

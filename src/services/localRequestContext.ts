@@ -5,7 +5,7 @@ import { textTokens } from "./contextBudget.ts";
  * Large requests still expand to the configured maximum. Images retain the
  * full window because their encoder's token count is model-dependent. */
 export function localRequestContext(maximum:number,messages:unknown[],tools:unknown,output:number){
- if(!Number.isSafeInteger(maximum)||maximum<1024)throw Error("Capacité de contexte locale invalide.");
+ if(!Number.isSafeInteger(maximum)||maximum<1024)throw Error("Capacidade de contexto local inválida.");
  const hasImages=messages.some((m:any)=>m.images?.length||Array.isArray(m.content)&&m.content.some((p:any)=>p.type==='image_url'||p.type==='image'));
  if(hasImages)return maximum;
  const estimated=textTokens(JSON.stringify(messages))+textTokens(JSON.stringify(tools??[]));

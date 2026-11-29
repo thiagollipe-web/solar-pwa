@@ -55,7 +55,7 @@ export async function openProject(): Promise<WorkProject | null> {
   if (!picker) return new Promise((resolve,reject)=>{
     const input=document.createElement("input");input.type="file";input.multiple=true;input.setAttribute("webkitdirectory","");input.style.display="none";document.body.append(input);
     input.addEventListener("cancel",()=>{input.remove();resolve(null);},{once:true});
-    input.onchange=()=>{try{const entries=new Map<string,File>();let name="Projet";for(const file of Array.from(input.files??[])){const relative=file.webkitRelativePath;name=relative.split("/")[0]||name;const path=relative.split("/").slice(1).join("/");if(allowedPath(path)&&file.size<=512000&&entries.size<2000)entries.set(path,file);}const token=crypto.randomUUID();imported.clear();imported.set(token,entries);resolve({token,name,files:[...entries.keys()].sort(),readOnly:true});}catch(e){reject(e);}finally{input.remove();}};
+    input.onchange=()=>{try{const entries=new Map<string,File>();let name="Projeto";for(const file of Array.from(input.files??[])){const relative=file.webkitRelativePath;name=relative.split("/")[0]||name;const path=relative.split("/").slice(1).join("/");if(allowedPath(path)&&file.size<=512000&&entries.size<2000)entries.set(path,file);}const token=crypto.randomUUID();imported.clear();imported.set(token,entries);resolve({token,name,files:[...entries.keys()].sort(),readOnly:true});}catch(e){reject(e);}finally{input.remove();}};
     input.click();
   });
   const root = await picker();
@@ -78,18 +78,18 @@ export async function openProject(): Promise<WorkProject | null> {
 }
 async function fileHandle(project: WorkProject, path: string, create = false) {
   if (!allowedPath(path) || (!create && !project.files.includes(path)))
-    throw new Error("Fichier non autorisé");
+    throw new Error("Arquivo não autorizado");
   let dir = handles.get(project.token);
-  if (!dir) throw new Error("Ouvre le dossier à nouveau.");
+  if (!dir) throw new Error("Abra a pasta novamente.");
   const parts = path.split("/");
   for (const part of parts.slice(0, -1))
     dir = await dir.getDirectoryHandle(part);
   return dir.getFileHandle(parts.at(-1)!, { create });
 }
 async function parentHandle(project: WorkProject, path: string) {
-  if (!allowedPath(path)) throw new Error("Fichier non autorisé");
+  if (!allowedPath(path)) throw new Error("Arquivo não autorizado");
   let dir = handles.get(project.token);
-  if (!dir) throw new Error("Ouvre le dossier à nouveau.");
+  if (!dir) throw new Error("Abra a pasta novamente.");
   for (const part of path.split("/").slice(0, -1)) dir = await dir.getDirectoryHandle(part);
   return dir;
 }
@@ -104,17 +104,17 @@ async function browserOperationFileExists(project: WorkProject, path: string) {
 }
 export async function readProjectFile(project: WorkProject, path: string) {
   if (!allowedPath(path) || !project.files.includes(path))
-    throw new Error("Fichier non autorisé");
+    throw new Error("Arquivo não autorizado");
   if (native())
     return (await import("@tauri-apps/api/core")).invoke<string>("work_read", {
       token: project.token,
       path,
     });
   const file = project.readOnly ? imported.get(project.token)?.get(path) : await (await fileHandle(project, path)).getFile();
-  if(!file)throw new Error("Importe le dossier à nouveau.");
-  if (file.size > 512000) throw new Error("Fichier trop volumineux");
+  if(!file)throw new Error("Importe a pasta novamente.");
+  if (file.size > 512000) throw new Error("Arquivo muito grande");
   const data = await file.text();
-  if (data.includes("\0")) throw new Error("Fichier binaire");
+  if (data.includes("\0")) throw new Error("Arquivo binário");
   return data;
 }
 export function parseWorkChanges(
@@ -125,7 +125,7 @@ export function parseWorkChanges(
   if (!match) return [];
   const json = JSON.parse(match[1]);
   if (!Array.isArray(json.changes) || json.changes.length > 20)
-    throw new Error("Proposition de modification invalide");
+    throw new Error("Proposta de modificação inválida");
   return json.changes.map((c: any) => {
     if (
       typeof c.path !== "string" ||
@@ -135,7 +135,7 @@ export function parseWorkChanges(
       c.content.length > 512000
     )
       throw new Error(
-        "Modification hors fichiers transmis ou trop volumineuse",
+        "Modificação fora dos arquivos transmitidos ou muito grande",
       );
     return { path: c.path, before: files[c.path], after: c.content };
   });
@@ -145,7 +145,7 @@ export async function applyOperation(
   operation: WorkOperation,
   undo = false,
 ) {
-  if(project.readOnly)throw new Error("Ce dossier a été importé en lecture seule. Exporte les modifications ou utilise l’application macOS pour les appliquer.");
+  if(project.readOnly)throw new Error("Esta pasta foi importada como somente leitura. Exporte as modificações ou use o aplicativo macOS para aplicá-las.");
   if (native()) {
     const { invoke } = await import("@tauri-apps/api/core");
     return invoke<boolean>(undo ? "work_undo" : "work_apply", {
@@ -158,13 +158,13 @@ export async function applyOperation(
     undo ? { path: c.path, before: c.after, after: c.before, created: c.created } : c,
   );
   for (const c of changes) {
-    if (!allowedPath(c.path)) throw new Error("Chemin de projet interdit.");
+    if (!allowedPath(c.path)) throw new Error("Caminho de projeto proibido.");
     if (c.created && !undo ? await browserOperationFileExists(project, c.path) : (await readBrowserOperationFile(project, c.path)) !== c.before)
-      throw new Error(c.path + " a changé depuis l’aperçu.");
+      throw new Error(c.path + " mudou desde a prévia.");
   }
   if (
     !window.confirm(
-      `${undo ? "Restaurer" : "Modifier"} les ${changes.length} fichiers affichés ?`,
+      `${undo ? "Restaurar" : "Modificar"} os ${changes.length} arquivos exibidos?`,
     )
   )
     return false;
@@ -172,7 +172,7 @@ export async function applyOperation(
   try {
     for (const c of changes) {
       if (c.created && !undo ? await browserOperationFileExists(project, c.path) : (await readBrowserOperationFile(project, c.path)) !== c.before)
-        throw new Error(c.path + " a changé pendant la confirmation.");
+        throw new Error(c.path + " mudou durante a confirmação.");
       if (c.created && undo) {
         await (await parentHandle(project, c.path)).removeEntry(c.path.split("/").at(-1)!);
         written.push(c);
@@ -186,7 +186,7 @@ export async function applyOperation(
     for (const c of written) {
       if (!c.created || !undo ? (await readBrowserOperationFile(project, c.path)) !== c.after : await browserOperationFileExists(project, c.path))
         throw new Error(
-          "Restauration incomplète : un fichier a changé pendant l’opération.",
+          "Restauração incompleta: um arquivo mudou durante a operação.",
         );
       if (c.created && !undo) await (await parentHandle(project, c.path)).removeEntry(c.path.split("/").at(-1)!);
       else { const writer = await (await fileHandle(project, c.path, Boolean(c.created))).createWritable(); await writer.write(c.before); await writer.close(); }

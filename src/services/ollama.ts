@@ -26,7 +26,7 @@ export async function refreshOllama(): Promise<void> {
         await solarStore.saveProvider(normalized);
       }
     }
-    const candidates = configured.length ? configured.filter(p => p.enabled) : [{ id: "solar:local-runtime", name: "Modèles Solar", baseUrl: "http://127.0.0.1:11434", protocol: "ollama" as const, secretRef: "provider:solar:local-runtime", enabled: true, connectionState: "unknown" as const }];
+    const candidates = configured.length ? configured.filter(p => p.enabled) : [{ id: "solar:local-runtime", name: "Modelos do Solar", baseUrl: "http://127.0.0.1:11434", protocol: "ollama" as const, secretRef: "provider:solar:local-runtime", enabled: true, connectionState: "unknown" as const }];
     if (isNativeSolar()) {
       const status = await inspectOllama("http://127.0.0.1:11434");
       if (status.supported) {
@@ -38,7 +38,7 @@ export async function refreshOllama(): Promise<void> {
           }
         } else {
           for (const provider of configured.filter(item => item.enabled)) {
-            await solarStore.saveProvider({ ...provider, connectionState: "error", lastError: status.error ?? "Ollama ne répond pas sur 127.0.0.1:11434." });
+            await solarStore.saveProvider({ ...provider, connectionState: "error", lastError: status.error ?? "O Ollama não responde em 127.0.0.1:11434." });
           }
         }
         return;
@@ -49,7 +49,7 @@ export async function refreshOllama(): Promise<void> {
         const found = await providerApi.discoverModels(provider, secretVault, AbortSignal.timeout(1500));
         await solarStore.saveProvider({ ...provider, connectionState: "connected", lastError: undefined });
         await reconcileModels(provider, found);
-      } catch { if (configured.some(item => item.id === provider.id)) await solarStore.saveProvider({ ...provider, connectionState: "error", lastError: "Instance Ollama non joignable." }).catch(() => {}); /* Discovery remains optional and cloud providers remain untouched. */ }
+      } catch { if (configured.some(item => item.id === provider.id)) await solarStore.saveProvider({ ...provider, connectionState: "error", lastError: "Instância do Ollama inacessível." }).catch(() => {}); /* Discovery remains optional and cloud providers remain untouched. */ }
     }));
   })().finally(() => { discovery = null; });
   return discovery;
@@ -64,10 +64,10 @@ export async function reconcileModels(provider: Provider, found: Model[]) {
         const info=await readOllamaModelInfo(provider.baseUrl,model.providerModelId??model.name,AbortSignal.timeout(22000));
         const facts=modelFacts(info);
         model={...model,...(facts.contextWindow?{contextWindow:facts.contextWindow,contextSource:"provider" as const}:{}),capabilities:facts.capabilities??old?.capabilities??model.capabilities};
-        if(!facts.contextWindow)metadataError="Ollama n’a pas déclaré la capacité de contexte. La dernière valeur confirmée est conservée.";
-      }catch{metadataError="Inspection détaillée Ollama indisponible. La dernière capacité et les outils confirmés sont conservés ; réessaie Actualiser.";model={...model,capabilities:old?.capabilities??model.capabilities};}
+        if(!facts.contextWindow)metadataError="O Ollama não declarou a capacidade de contexto. O último valor confirmado foi mantido.";
+      }catch{metadataError="Inspeção detalhada do Ollama indisponível. A última capacidade e as ferramentas confirmadas foram mantidas; tente Atualizar.";model={...model,capabilities:old?.capabilities??model.capabilities};}
     }
-    if(owner!==currentAccountScope())throw Error("Compte Solar modifié pendant la découverte des modèles.");
+    if(owner!==currentAccountScope())throw Error("Conta do Solar modificada durante a descoberta dos modelos.");
     const manual=old?.contextSource==="manual";
     const merged={...model,metadataError,contextWindow:manual?old.contextWindow:model.contextWindow??old?.contextWindow,contextSource:manual?"manual" as const:model.contextSource??old?.contextSource,maxOutputTokens:model.maxOutputTokens??old?.maxOutputTokens,displayName:old?.displayName,displayNameSource:old?.displayNameSource,enabled:old?.enabled??true,source:old?.source==="manual"?"manual" as const:model.source,available:true};
     await solarStore.saveModel(provider.protocol==="ollama"?localModelIdentity(merged):merged);
@@ -76,14 +76,14 @@ export async function reconcileModels(provider: Provider, found: Model[]) {
 }
 export async function prepareOllama(provider: Provider, model: Model, signal: AbortSignal,profile:PerformanceProfile="balanced"): Promise<"ready" | "skipped"> {
   const response = await providerFetch(ollamaUrl(provider.baseUrl, "/api/ps"), { signal });
-  if (!response.ok) throw new Error("État mémoire indisponible.");
+  if (!response.ok) throw new Error("Estado da memória indisponível.");
   const payload = await response.json() as { models?: { name?: string; model?: string; size?: number }[] };
   const loaded = payload.models ?? []; const id = model.providerModelId ?? model.name;
   if (loaded.some(item => item.name === id || item.model === id)) return "ready";
   // Avoid evicting another resident model or consuming extra RAM just to prewarm.
   if (loaded.length) return "skipped";
   const request = await providerFetch(ollamaUrl(provider.baseUrl, "/api/chat"), { method: "POST", signal, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ model: id, messages: [], stream: false, ...runtimeProfile(profile),options:{...runtimeProfile(profile).options,num_ctx:localRequestContext(modelContext(model,provider,profile).window,[],undefined,8192)} }) });
-  if (!request.ok) throw new Error("Préchargement indisponible.");
-  const result = await request.json() as { error?: string }; if (result.error) throw new Error("Préchargement indisponible.");
+  if (!request.ok) throw new Error("Pré-carregamento indisponível.");
+  const result = await request.json() as { error?: string }; if (result.error) throw new Error("Pré-carregamento indisponível.");
   return "ready";
 }

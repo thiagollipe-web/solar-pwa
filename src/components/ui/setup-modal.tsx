@@ -9,7 +9,7 @@ export function SetupModal({ open, onOpenChange, title, description, children, t
   const register=useContext(NestedSettingsDialog);
   useLayoutEffect(()=>{if(open&&register)return register(()=>onOpenChange(false));},[open,register,onOpenChange]);
   return <Dialog.Root open={open} onOpenChange={onOpenChange}><Dialog.Portal container={document.querySelector<HTMLElement>(".apple-settings-window") ?? document.querySelector<HTMLElement>(".shell") ?? undefined}><Dialog.Overlay className="setup-overlay"/><Dialog.Content className="setup-modal" onEscapeKeyDown={event=>{event.preventDefault();event.stopPropagation();onOpenChange(false);}} onOpenAutoFocus={() => { returnFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null; }} onCloseAutoFocus={event => { if (returnFocus.current?.isConnected) { event.preventDefault(); returnFocus.current.focus(); } }}>
-    <div className={`solar-banner setup-banner ${tone}`}><span className="setup-banner-icon">{icon ?? <img src="/solar-icon.png" alt=""/>}</span><Dialog.Close asChild><Button variant="ghost" size="icon" className="setup-close" aria-label="Fermer la configuration"><X size={17}/></Button></Dialog.Close></div>
+    <div className={`solar-banner setup-banner ${tone}`}><span className="setup-banner-icon">{icon ?? <img src="/solar-icon.png" alt=""/>}</span><Dialog.Close asChild><Button variant="ghost" size="icon" className="setup-close" aria-label="Fechar a configuração"><X size={17}/></Button></Dialog.Close></div>
     <div className="setup-modal-body"><Dialog.Title>{title}</Dialog.Title><Dialog.Description>{description}</Dialog.Description>{children}</div>
   </Dialog.Content></Dialog.Portal></Dialog.Root>;
 }

@@ -9,10 +9,10 @@ function localParts(date: Date, timezone: string) {
   return { date: `${get("year")}-${get("month")}-${get("day")}`, time: `${get("hour")}:${get("minute")}`, weekday: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(get("weekday")) };
 }
 export function nextAutomationRun(automation: Pick<AgentAutomation, "frequency" | "localTime" | "timezone" | "weekdays" | "localDate">, after: Date): string {
-  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(automation.localTime)) throw new Error("Heure locale invalide.");
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(automation.localTime)) throw new Error("Hora local inválida.");
   new Intl.DateTimeFormat("en-US", { timeZone: automation.timezone });
-  if (automation.frequency === "weekly" && !automation.weekdays?.some(day => Number.isInteger(day) && day >= 0 && day <= 6)) throw new Error("Choisis au moins un jour.");
-  if (automation.frequency === "once" && !/^\d{4}-\d{2}-\d{2}$/.test(automation.localDate ?? "")) throw new Error("Choisis une date.");
+  if (automation.frequency === "weekly" && !automation.weekdays?.some(day => Number.isInteger(day) && day >= 0 && day <= 6)) throw new Error("Escolha pelo menos um dia.");
+  if (automation.frequency === "once" && !/^\d{4}-\d{2}-\d{2}$/.test(automation.localDate ?? "")) throw new Error("Escolha uma data.");
   const current = localParts(after, automation.timezone);
   const skipDate = current.time >= automation.localTime ? current.date : "";
   // Walk minute boundaries in UTC; Intl maps each instant through the IANA zone,
@@ -24,7 +24,7 @@ export function nextAutomationRun(automation: Pick<AgentAutomation, "frequency" 
     const parts = localParts(new Date(instant), automation.timezone);
     if ((automation.frequency !== "once" || parts.date === automation.localDate) && parts.date !== skipDate && parts.time === automation.localTime && (automation.frequency !== "weekly" || automation.weekdays?.includes(parts.weekday))) return new Date(instant).toISOString();
   }
-  throw new Error("Aucune occurrence future à cette date et à cette heure locale.");
+  throw new Error("Nenhuma ocorrência futura nesta data e neste horário local.");
 }
 export async function dueAutomations(now: Date): Promise<AgentAutomation[]> {
   const data = await solarAgentStore.snapshot();
@@ -52,7 +52,7 @@ export async function claimAutomation(item: AgentAutomation): Promise<boolean> {
   return (await import("@tauri-apps/api/core")).invoke<boolean>("scheduler_claim", {account, automation:item.id, occurrence});
  }
  const key = scopedKey(`solar.automation.receipt.${item.id}.${occurrence}`);
- if (!navigator.locks) throw Error("Le verrouillage des automatisations est indisponible dans cet aperçu.");
+ if (!navigator.locks) throw Error("O bloqueio das automações está indisponível nesta prévia.");
  return navigator.locks.request(key, () => { if (localStorage.getItem(key)) return false; localStorage.setItem(key, "claimed"); return true; });
 }
 

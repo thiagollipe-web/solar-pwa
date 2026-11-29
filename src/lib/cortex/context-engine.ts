@@ -22,9 +22,9 @@ export interface ContextObservation {
 }
 export interface RecoverableContextReference { id:string; start:number; end:number; hash:string; status:string }
 export function validateContextCheckpoint(task:CortexTask){
-  if(task.userRequirements!==undefined&&typeof task.userRequirements!=='string')throw Error('CORTEX_CONTEXT: Contraintes du checkpoint invalides; état original conservé.');
-  if(task.contextArchive!==undefined&&(!Array.isArray(task.contextArchive)||task.contextArchive.length>64||task.contextArchive.some(item=>!item||typeof item.id!=='string'||typeof item.content!=='string'||sourceHash(item.content)!==item.hash||!item.sources||typeof item.sources!=='object'||Object.values(item.sources).some(hash=>typeof hash!=='string'))||new Set(task.contextArchive.map(item=>item.id)).size!==task.contextArchive.length))throw Error('CORTEX_CONTEXT: Archives du checkpoint invalides; aucune observation reconstruite.');
-  for(const read of task.contextRecoveries??[]){const item=task.contextArchive?.find(item=>item.id===read.id);if(!item||item.hash!==read.hash||!Number.isInteger(read.start)||!Number.isInteger(read.end)||read.start<0||read.end<=read.start||read.end>item.content.length||read.end-read.start>6000)throw Error('CORTEX_CONTEXT: Une donnée requise pour la reprise n’est plus récupérable.');}
+  if(task.userRequirements!==undefined&&typeof task.userRequirements!=='string')throw Error('CORTEX_CONTEXT: Restrições do checkpoint inválidas; estado original preservado.');
+  if(task.contextArchive!==undefined&&(!Array.isArray(task.contextArchive)||task.contextArchive.length>64||task.contextArchive.some(item=>!item||typeof item.id!=='string'||typeof item.content!=='string'||sourceHash(item.content)!==item.hash||!item.sources||typeof item.sources!=='object'||Object.values(item.sources).some(hash=>typeof hash!=='string'))||new Set(task.contextArchive.map(item=>item.id)).size!==task.contextArchive.length))throw Error('CORTEX_CONTEXT: Arquivos do checkpoint inválidos; nenhuma observação reconstruída.');
+  for(const read of task.contextRecoveries??[]){const item=task.contextArchive?.find(item=>item.id===read.id);if(!item||item.hash!==read.hash||!Number.isInteger(read.start)||!Number.isInteger(read.end)||read.start<0||read.end<=read.start||read.end>item.content.length||read.end-read.start>6000)throw Error('CORTEX_CONTEXT: Um dado necessário para a retomada não é mais recuperável.');}
 }
 
 /** A projection of task-owned originals, never a generated recollection.
@@ -65,13 +65,13 @@ export function fitContextPacket(packet:ContextPacket,maximum:number,measure=(s:
   const base={version:packet.version,objective:packet.objective,requirements:packet.requirements,next:packet.next};
   const modes=new Map(items.map(item=>[item.id,'full' as 'full'|'reference'|'omitted']));
   const render=()=>[
-    'OBJECTIF ET CONTRAINTES UTILISATEUR\n'+JSON.stringify({objective:base.objective,requirements:base.requirements}),
-    'ÉTAT ACTUEL (les hypothèses et suggestions ne sont pas des preuves)\n'+JSON.stringify(compactState(stateMode)),
+    'OBJETIVO E RESTRIÇÕES DO USUÁRIO\n'+JSON.stringify({objective:base.objective,requirements:base.requirements}),
+    'ESTADO ATUAL (as hipóteses e sugestões não são provas)\n'+JSON.stringify(compactState(stateMode)),
     ...items.filter(item=>modes.get(item.id)!=='omitted').map(item=>{
       const metadata={id:item.id,category:item.category,reference:item.reference,hash:item.hash,origin:item.origin,status:item.status,aliases:item.aliases};
-      return modes.get(item.id)==='full'?JSON.stringify({...metadata,content:item.content}):JSON.stringify({...metadata,compacted:true,recover:'readContext(id) pour une observation; readFileRange/readSymbol pour une source. Ne pas reconstruire le contenu omis.'});
+      return modes.get(item.id)==='full'?JSON.stringify({...metadata,content:item.content}):JSON.stringify({...metadata,compacted:true,recover:'readContext(id) para uma observação; readFileRange/readSymbol para uma fonte. Não reconstrua o conteúdo omitido.'});
     }),
-    'PROCHAINE ACTION\n'+base.next,
+    'PRÓXIMA AÇÃO\n'+base.next,
   ].join('\n\n');
   const original=render();let prompt=original;
   // Lowest utility first; originals remain in the task checkpoint or project.
@@ -82,7 +82,7 @@ export function fitContextPacket(packet:ContextPacket,maximum:number,measure=(s:
     if(measure(prompt)<=maximum)break;
     stateMode=mode;prompt=render();
   }
-  if(measure(prompt)>maximum)throw Error('CORTEX_CONTEXT: Objectif, contraintes obligatoires et données requises dépassent la fenêtre après déduplication et récupération structurée. Aucune obligation supprimée.');
+  if(measure(prompt)>maximum)throw Error('CORTEX_CONTEXT: Objetivo, restrições obrigatórias e dados necessários excedem a janela após deduplicação e recuperação estruturada. Nenhuma obrigação removida.');
   const ids=(mode:string)=>items.filter(item=>modes.get(item.id)===mode).flatMap(item=>[item.id,...(item.aliases??[]).map(alias=>alias.id)]);
   const selection:ContextSelection={selected:ids('full'),compacted:[...ids('reference'),...(stateMode==='full'?[]:[`state:${stateMode}`])],omitted:ids('omitted'),deduplicated:packet.items.length-items.length,originalCharacters:original.length,serializedCharacters:measure(prompt),utf8Bytes:new TextEncoder().encode(prompt).length};
   return {prompt,selection};
@@ -102,7 +102,7 @@ export function rememberContext(task:CortexTask,input:Omit<ContextObservation,'i
     if(task.contextArchive.length<=1)break;
     const pinned=new Set((task.contextRecoveries??[]).map(read=>read.id));
     const index=task.contextArchive.findIndex(entry=>entry.id!==item.id&&!pinned.has(entry.id));
-    if(index<0)throw Error('CORTEX_CONTEXT: Archives nécessaires à une récupération trop volumineuses. Originaux conservés; réduis la plage requise.');
+    if(index<0)throw Error('CORTEX_CONTEXT: Arquivos necessários para uma recuperação volumosos demais. Originais preservados; reduza o intervalo solicitado.');
     task.contextArchive.splice(index,1);
   }
   return item;
@@ -110,13 +110,13 @@ export function rememberContext(task:CortexTask,input:Omit<ContextObservation,'i
 
 export function recoverContext(task:CortexTask,id:string,start=0,end?:number,currentSources:Record<string,string>={}){
   const original=task.contextArchive?.find(item=>item.id===id);
-  if(!original)throw Error(`CORTEX_CONTEXT: Observation absente ou introuvable (${id}). Utilise uniquement un identifiant récupérable annoncé dans le contexte courant.`);
-  if(sourceHash(original.content)!==original.hash)throw Error(`CORTEX_CONTEXT: Observation altérée (${id}). Reprise suspendue plutôt que reconstruction approximative.`);
+  if(!original)throw Error(`CORTEX_CONTEXT: Observação ausente ou não encontrada (${id}). Use apenas um identificador recuperável anunciado no contexto atual.`);
+  if(sourceHash(original.content)!==original.hash)throw Error(`CORTEX_CONTEXT: Observação alterada (${id}). Retomada suspensa em vez de reconstrução aproximada.`);
   const stop=end??Math.min(original.content.length,start+4000);
-  if(!Number.isInteger(start)||!Number.isInteger(stop)||start<0||stop<=start||stop-start>6000||stop>original.content.length)throw Error('Plage de récupération invalide : indices caractères 0-based, 6000 caractères maximum.');
+  if(!Number.isInteger(start)||!Number.isInteger(stop)||start<0||stop<=start||stop-start>6000||stop>original.content.length)throw Error('Intervalo de recuperação inválido: índices de caracteres 0-based, no máximo 6000 caracteres.');
   const stale=Object.entries(original.sources).some(([path,hash])=>currentSources[path]!==hash);
   const read={id,start,end:stop,hash:original.hash,stale};
-  if(task.contextRecoveries?.some(previous=>JSON.stringify(previous)===JSON.stringify(read)))throw Error('Récupération identique déjà fournie : utilise cet original ou demande une autre plage.');
+  if(task.contextRecoveries?.some(previous=>JSON.stringify(previous)===JSON.stringify(read)))throw Error('Recuperação idêntica já fornecida: use este original ou peça outro intervalo.');
   task.contextRecoveries=[...(task.contextRecoveries??[]),read].slice(-4);
   return {...read,content:original.content.slice(start,stop),origin:original.origin,status:stale?'historical-source-changed':original.status};
 }
@@ -134,13 +134,13 @@ export function taskContextPacket(task:CortexTask,candidate:CortexCandidate,inpu
     ...(input.extra?[{id:'operation',category:'observation' as const,content:input.extra,priority:100,reference:'current-operation',required:true}]:[]),
     ...(task.context?.files??[]).map(file=>({id:`source:${file.path}:${sourceHash(file.content)}`,category:'project' as const,content:file.content,priority:60+Math.min(30,file.score/10),reference:file.path,hash:file.sourceHash,origin:'project-source'})),
     ...(task.context?.architectureSummary?[{id:'repo-map',category:'project' as const,content:task.context.architectureSummary,priority:30,reference:'project-index',origin:'deterministic'}]:[]),
-    ...observations.map((item,index)=>({id:item.id,category:item.category,content:index===0&&item.content.length>600?item.content.slice(0,500)+`\n[Extrait exact; suite récupérable avec readContext id=${JSON.stringify(item.id)}, start=0, end=${Math.min(item.content.length,6000)}.]`:item.content,priority:index===0?95:40,required:index===0,reference:`observation:${item.id}`,hash:item.hash,origin:item.origin,status:item.status})),
+    ...observations.map((item,index)=>({id:item.id,category:item.category,content:index===0&&item.content.length>600?item.content.slice(0,500)+`\n[Trecho exato; restante recuperável com readContext id=${JSON.stringify(item.id)}, start=0, end=${Math.min(item.content.length,6000)}.]`:item.content,priority:index===0?95:40,required:index===0,reference:`observation:${item.id}`,hash:item.hash,origin:item.origin,status:item.status})),
     ...(input.memory?[{id:'historical-memory',category:'history' as const,content:input.memory,priority:10,reference:'versioned-memory',origin:'historical-advice'}]:[]),
   ];
   const recoveries=task.contextRecoveries??[];
   for(const [index,read] of recoveries.entries()){
     const original=task.contextArchive?.find(item=>item.id===read.id);
-    if(!original||sourceHash(original.content)!==read.hash)throw Error('CORTEX_CONTEXT: Original d’une récupération requis absent du checkpoint.');
+    if(!original||sourceHash(original.content)!==read.hash)throw Error('CORTEX_CONTEXT: Original de uma recuperação necessária ausente do checkpoint.');
     const stale=Object.entries(original.sources).some(([path,hash])=>sources[path]!==hash);
     items.push({id:`recovered:${read.id}:${read.start}`,category:'observation',content:original.content.slice(read.start,read.end),reference:read.id,hash:read.hash,origin:original.origin,status:stale||read.stale?'historical-source-changed':original.status,priority:index===recoveries.length-1?100:45,required:index===recoveries.length-1});
   }

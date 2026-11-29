@@ -11,7 +11,7 @@ export function AtlasHeader({ mood, open, onToggle, showMascot=true }: Props) {
       {/* le bouton des réglages = uniquement le nom */}
       <button
         type="button"
-        aria-label="Réglages d'Atlas"
+        aria-label="Configurações do Atlas"
         aria-expanded={open}
         onClick={onToggle}
         className={`atlas-glass atlas-press atlas-name-button pointer-events-auto inline-flex items-center gap-[5px] rounded-full py-1.5 pl-4 pr-3 text-[14px] font-semibold tracking-[-0.1px] text-black ${showMascot?"atlas-name-under-mascot":""}`}

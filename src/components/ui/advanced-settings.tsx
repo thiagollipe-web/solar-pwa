@@ -42,20 +42,19 @@ export function WebSettingsPanel({
         <div>
           <h2>Solar Web</h2>
           <p>
-            Des informations récentes, avec les sources réellement récupérées.
+            Informações recentes, com as fontes realmente recuperadas.
           </p>
         </div>
       </div>
       <div className="preference-row">
         <div>
-          <h3>Recherche Internet</h3>
+          <h3>Busca na internet</h3>
           <p>
-            Automatique pour les questions récentes, toujours activée, ou
-            désactivée.
+            Automática para perguntas recentes, sempre ativada ou desativada.
           </p>
         </div>
         <select
-          aria-label="Mode de recherche Web"
+          aria-label="Modo de busca na Web"
           value={web.mode}
           onChange={(e) =>
             void onSave({
@@ -65,20 +64,19 @@ export function WebSettingsPanel({
           }
         >
           <option value="auto">Auto</option>
-          <option value="on">Toujours</option>
-          <option value="off">Désactivée</option>
+          <option value="on">Sempre</option>
+          <option value="off">Desativada</option>
         </select>
       </div>
       <div className="preference-row">
         <div>
           <h3>Moteur</h3>
           <p>
-            DuckDuckGo fonctionne sans clé. SearXNG utilise ta propre instance.
-            Brave et Ollama nécessitent leur clé dédiée.
+            O DuckDuckGo funciona sem chave. O SearXNG usa sua própria instância. O Brave e o Ollama precisam de suas chaves dedicadas.
           </p>
         </div>
         <select
-          aria-label="Moteur de recherche"
+          aria-label="Mecanismo de busca"
           value={web.provider}
           onChange={(e) =>
             void onSave({
@@ -87,7 +85,7 @@ export function WebSettingsPanel({
             })
           }
         >
-          <option value="duckduckgo">DuckDuckGo · sans clé</option>
+          <option value="duckduckgo">DuckDuckGo · sem chave</option>
           <option value="searxng">SearXNG</option>
           <option value="brave">Brave Search</option>
           <option value="ollama">Ollama Web Search</option>
@@ -95,7 +93,7 @@ export function WebSettingsPanel({
       </div>
       {web.provider === "searxng" ? (
         <label className="advanced-field">
-          URL de l’instance
+          URL da instância
           <input
             type="url"
             aria-label="URL SearXNG"
@@ -113,26 +111,25 @@ export function WebSettingsPanel({
                 setError("");
               } catch {
                 setError(
-                  "L’URL SearXNG doit commencer par http:// ou https://.",
+                  "A URL do SearXNG deve começar com http:// ou https://.",
                 );
               }
             }}
           />
           <small>
-            Le format JSON doit être activé sur l’instance. Dans l’aperçu
-            navigateur, elle doit autoriser CORS.
+            O formato JSON precisa estar ativado na instância. Na prévia do navegador, ela precisa permitir CORS.
           </small>
         </label>
       ) : web.provider !== "duckduckgo" ? (
         <div className="advanced-field">
           <label>
-            Clé de recherche
+            Chave de busca
             <input
               type="password"
-              aria-label="Clé de recherche Web"
+              aria-label="Chave de busca na Web"
               value={secret}
               placeholder={
-                configured ? "•••••••• — configurée" : "Clé API du moteur"
+                configured ? "•••••••• — configurada" : "Chave de API do mecanismo"
               }
               onChange={(e) => setSecret(e.target.value)}
             />
@@ -142,14 +139,14 @@ export function WebSettingsPanel({
             disabled={!secret.trim()}
             onClick={() => void saveKey()}
           >
-            Enregistrer la clé
+            Salvar a chave
           </Button>
         </div>
-      ) : <p className="settings-note">La recherche passe par DuckDuckGo. Si le moteur demande une vérification humaine, sélectionne un moteur API ou ta propre instance. Dans un site statique, un serveur proxy est nécessaire ; npm run dev et l’application macOS le prennent en charge.</p>}
+      ) : <p className="settings-note">A busca passa pelo DuckDuckGo. Se o mecanismo pedir uma verificação humana, selecione um mecanismo de API ou sua própria instância. Em um site estático, é necessário um servidor proxy; o npm run dev e o aplicativo macOS cuidam disso.</p>}
       <label className="cloud-consent">
         <input
           type="checkbox"
-          aria-label="Autoriser les recherches externes"
+          aria-label="Permitir pesquisas externas"
           checked={Boolean(web.consent)}
           onChange={(e) =>
             void onSave({
@@ -158,8 +155,7 @@ export function WebSettingsPanel({
             })
           }
         />
-        J’autorise l’envoi de mes requêtes au moteur choisi. Les extraits
-        récupérés sont transmis au modèle sélectionné.
+        Autorizo o envio das minhas solicitações ao mecanismo escolhido. Os trechos recuperados são transmitidos ao modelo selecionado.
       </label>
       {error && (
         <p role="alert" className="form-error">
@@ -199,7 +195,7 @@ export function PerformancePanel({
           .filter((m) => m.metrics)
           .slice(-20)
           .reverse()
-          .map((m) => ({ name: m.modelName ?? "Modèle", value: m.metrics! })),
+          .map((m) => ({ name: m.modelName ?? "Modelo", value: m.metrics! })),
       );
     })().catch((e) => setError(String(e)));
   }, []);
@@ -207,24 +203,21 @@ export function PerformancePanel({
     <>
       <div className="section-title">
         <div>
-          <h2>Solar Performance</h2>
-          <p>Réglages locaux explicites et mesures réelles des réponses.</p>
+          <h2>Solar Desempenho</h2>
+          <p>Configurações locais explícitas e medições reais das respostas.</p>
         </div>
       </div>
-      <div className="preference-row"><div><h3>Mémoire technique Cortex</h3><p>Sur cet appareil et pour ce compte seulement. Conserve les résumés et preuves des tâches vérifiées pour les retrouver dans le même projet. Aucun entraînement ni envoi externe. Les points de reprise restent enregistrés indépendamment.</p></div><input type="checkbox" aria-label="Activer la mémoire technique Cortex" checked={settings.cortexMemory===true} onChange={event=>void onSave({...settings,cortexMemory:event.target.checked})}/></div>
-      <div className="preference-row"><div><h3>Effacer la mémoire Cortex</h3><p>Supprime les expériences techniques conservées. Les conversations et les propositions de fichiers restent disponibles.</p></div><Button variant="outline" className="small-button" onClick={()=>void cortexStore.clearMemory().catch(e=>setError(String(e)))}>Effacer</Button></div>
+      <div className="preference-row"><div><h3>Memória técnica Cortex</h3><p>Neste aparelho e somente para esta conta. Guarda os resumos e as provas das tarefas verificadas para encontrá-las no mesmo projeto. Nenhum treinamento nem envio externo. Os pontos de retomada continuam salvos separadamente.</p></div><input type="checkbox" aria-label="Ativar a memória técnica Cortex" checked={settings.cortexMemory===true} onChange={event=>void onSave({...settings,cortexMemory:event.target.checked})}/></div>
+      <div className="preference-row"><div><h3>Apagar a memória Cortex</h3><p>Exclui as experiências técnicas guardadas. As conversas e as propostas de arquivos continuam disponíveis.</p></div><Button variant="outline" className="small-button" onClick={()=>void cortexStore.clearMemory().catch(e=>setError(String(e)))}>Apagar</Button></div>
       <div className="preference-row">
         <div>
-          <h3>Profil Ollama</h3>
+          <h3>Perfil Ollama</h3>
           <p>
-            Économique : contexte 2 048, préchargement désactivé, libération
-            après réponse. Équilibré : contexte 4 096, conservation 5 min.
-            Performance : contexte 8 192, conservation 15 min. Un contexte plus
-            court peut réduire les détails disponibles.
+            Econômico: contexto 2.048, pré-carregamento desativado, liberação após a resposta. Equilibrado: contexto 4.096, conservação de 5 min. Desempenho: contexto 8.192, conservação de 15 min. Um contexto mais curto pode reduzir os detalhes disponíveis.
           </p>
         </div>
         <select
-          aria-label="Profil de performance"
+          aria-label="Perfil de desempenho"
           value={settings.performanceProfile ?? "balanced"}
           onChange={(e) =>
             void onSave({
@@ -234,14 +227,14 @@ export function PerformancePanel({
             })
           }
         >
-          <option value="eco">Économique</option>
-          <option value="balanced">Équilibré</option>
-          <option value="performance">Performance</option>
+          <option value="eco">Econômico</option>
+          <option value="balanced">Equilibrado</option>
+          <option value="performance">Desempenho</option>
         </select>
       </div>
       {hardware && (
         <div className="hardware-summary">
-          <h3>Matériel</h3>
+          <h3>Hardware</h3>
           <p>
             {hardware.architecture} · {hardware.os}
           </p>
@@ -253,14 +246,13 @@ export function PerformancePanel({
                 : ""}
             </p>
           ) : (
-            <p>La mémoire exacte nécessite l’application macOS.</p>
+            <p>A memória exata precisa do aplicativo macOS.</p>
           )}
           {hardware.gpu && <p>{hardware.gpu}</p>}
         </div>
       )}
       <p className="settings-note">
-        Solar réutilise les modèles chargés et évite de précharger un deuxième
-        modèle lorsqu’un autre est résident. Aucun réglage GPU fictif.
+        O Solar reutiliza os modelos carregados e evita pré-carregar um segundo modelo quando outro já está residente. Nenhuma configuração fictícia de GPU.
       </p>
       {hardware?.totalMemory &&
         models
@@ -269,27 +261,26 @@ export function PerformancePanel({
           )
           .map((m) => (
             <p key={m.id} className="form-error">
-              {m.name} : poids {(m.sizeBytes! / 2 ** 30).toFixed(1)} Go. Prévois
-              aussi la mémoire de contexte ; un modèle plus petit ou quantifié
-              peut être préférable.
+              {m.name}: peso {(m.sizeBytes! / 2 ** 30).toFixed(1)} GB. Leve em conta
+              também a memória de contexto; um modelo menor ou quantificado
+              pode ser preferível.
             </p>
           ))}
-      <h3>Dernières mesures</h3>
+      <h3>Últimas medições</h3>
       {!metrics.length ? (
         <p className="settings-note">
-          Les mesures apparaissent après une réponse. Les tokens/seconde et le
-          chargement ne sont affichés que si Ollama les fournit.
+          As medições aparecem após uma resposta. Os tokens/segundo e o carregamento só são exibidos se o Ollama os fornecer.
         </p>
       ) : (
         <div className="table-scroll">
           <table>
             <thead>
               <tr>
-                <th>Modèle</th>
-                <th>Premier token</th>
-                <th>Chargement</th>
+                <th>Modelo</th>
+                <th>Primeiro token</th>
+                <th>Carregando</th>
                 <th>Tokens/s</th>
-                <th>Durée</th>
+                <th>Duração</th>
               </tr>
             </thead>
             <tbody>

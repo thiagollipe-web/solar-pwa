@@ -19,7 +19,7 @@ export type AtlasMessage = {
 export type AtlasModel = {
   id: string;
   name: string;
-  /** ex. "Local · Ollama", "En ligne · OpenAI" */
+  /** ex. "Local · Ollama", "On-line · OpenAI" */
   where: string;
 };
 
@@ -27,9 +27,9 @@ export type AtlasEffortId = "low" | "medium" | "high" | "xhigh" | "ultra";
 
 export const ATLAS_EFFORTS: { id: AtlasEffortId; label: string }[] = [
   { id: "low", label: "Faible" },
-  { id: "medium", label: "Moyen" },
+  { id: "medium", label: "Médio" },
   { id: "high", label: "Haut" },
-  { id: "xhigh", label: "Très élevé" },
+  { id: "xhigh", label: "Muito alto" },
   { id: "ultra", label: "Ultra" },
 ];
 
@@ -42,8 +42,8 @@ export type AtlasFile = {
 };
 
 export type AtlasPermissionRequest = {
-  title: string; // "Autoriser Atlas à mettre des fichiers à la corbeille ?"
-  summary: string; // "Supprimer les fichiers de Téléchargements de plus de 6 mois"
+  title: string; // "Permitir que o Atlas mova arquivos para a lixeira?"
+  summary: string; // "Excluir os arquivos de Downloads com mais de 6 meses"
 };
 
 export type AtlasPermissionDecision = "allow" | "deny";

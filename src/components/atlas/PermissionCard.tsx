@@ -17,16 +17,16 @@ export function PermissionCard({ request, onDecision }: Props) {
       </div>
 
       <div className="flex flex-col gap-0.5 rounded-[18px] bg-[rgba(120,120,128,0.10)] px-4 py-[11px]">
-        <span className="text-[12px] font-medium text-[#6e6e73]">Résumé de la tâche</span>
+        <span className="text-[12px] font-medium text-[#6e6e73]">Resumo da tarefa</span>
         <span className="text-[15px] text-[#1c1c1e]">{request.summary}</span>
       </div>
 
       <div className="flex flex-wrap gap-2">
         <button type="button" onClick={() => onDecision("allow")} className="atlas-blue rounded-full bg-[#0a84ff] px-[22px] py-[11px] text-[15px] font-semibold text-white">
-          Autoriser
+          Autorizar
         </button>
         <button type="button" onClick={() => onDecision("deny")} className="atlas-soft rounded-full bg-[rgba(120,120,128,0.12)] px-[22px] py-[11px] text-[15px] font-semibold text-[#1c1c1e]">
-          Refuser
+          Recusar
         </button>
       </div>
     </div>

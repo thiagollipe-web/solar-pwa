@@ -34,7 +34,7 @@ export function splitContextText(text:string,budget:number){
  const chunks:string[]=[];let offset=0;
  while(offset<text.length){let low=1,high=Math.min(text.length-offset,budget*3),size=0;
   while(low<=high){const mid=Math.floor((low+high)/2);if(textTokens(text.slice(offset,offset+mid))<=budget){size=mid;low=mid+1;}else high=mid-1;}
-  if(!size)throw Error("Le fragment ne tient pas dans le contexte.");if(size>1&&/[\uD800-\uDBFF]/.test(text[offset+size-1]))size--;
+  if(!size)throw Error("O fragmento não cabe no contexto.");if(size>1&&/[\uD800-\uDBFF]/.test(text[offset+size-1]))size--;
   chunks.push(text.slice(offset,offset+size));offset+=size;
  }return chunks.length?chunks:[""];
 }

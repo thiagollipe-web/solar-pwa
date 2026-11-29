@@ -6,7 +6,7 @@ export interface StorageDriver { read(): Promise<StoredData | null>; write(data:
 export const emptyData = (): StoredData => ({ version: 3, providers: [], models: [], conversations: [], messages: [], drafts: [], settings: { theme: "dark", sendOnEnter: true } });
 export function validateStoredData(value: unknown): StoredData {
   const data = value as StoredData;
-  if (!data || data.version !== 3 || ![data.providers, data.models, data.conversations, data.messages, data.drafts].every(Array.isArray) || !data.settings) throw new Error("Version ou format de stockage incompatible. Les données ont été conservées.");
+  if (!data || data.version !== 3 || ![data.providers, data.models, data.conversations, data.messages, data.drafts].every(Array.isArray) || !data.settings) throw new Error("Versão ou formato de armazenamento incompatível. Os dados foram mantidos.");
   return data;
 }
 // IDs, messages, drafts and Cortex checkpoints keep their original identities.
@@ -37,17 +37,17 @@ export function createSolarStore(driver: StorageDriver): SolarStore {
     deleteConversation: id => {deleted.add(id);return isTemporary(id) ? Promise.resolve(void transient.delete(id)) : mutate(d => { d.conversations = d.conversations.filter(item => item.id !== id); d.messages = d.messages.filter(item => item.conversationId !== id); d.drafts = d.drafts.filter(item => item.conversationId !== id); });},
     saveMessage: message => isTemporary(message.conversationId) ? Promise.resolve(void (transient.has(message.conversationId) && upsert(transient.get(message.conversationId)!.messages, { ...message, favorite: false }))) : mutate(d => { if (d.conversations.some(c => c.id === message.conversationId)) upsert(d.messages, message); }),
     saveTurn: async (conversation, user, assistant) => {
-      if (isTemporary(conversation.id) || user.conversationId !== conversation.id || assistant.conversationId !== conversation.id || user.role !== "user" || assistant.role !== "assistant") throw new Error("Tour de conversation invalide.");
+      if (isTemporary(conversation.id) || user.conversationId !== conversation.id || assistant.conversationId !== conversation.id || user.role !== "user" || assistant.role !== "assistant") throw new Error("Turno de conversa inválido.");
       await mutate(d => {
         if(user.connectionAnswer){
           const source=d.messages.find(m=>m.id===user.connectionAnswer!.messageId&&m.conversationId===conversation.id&&m.role==='assistant');
-          if(!source?.connectionRequest||source.connectionRequest.resumedAt||source.connectionRequest.prompt!==user.content)throw Error("Cette connexion a déjà été prise en compte.");
+          if(!source?.connectionRequest||source.connectionRequest.resumedAt||source.connectionRequest.prompt!==user.content)throw Error("Esta conexão já foi levada em conta.");
           source.connectionRequest.resumedAt=new Date().toISOString();
         }
         if(user.questionAnswer){
           const source=d.messages.find(m=>m.id===user.questionAnswer!.messageId&&m.conversationId===conversation.id&&m.role==='assistant');
           const question=source?.question, option=question?.options.find(o=>o.id===user.questionAnswer!.optionId);
-          if(!question||!option||question.selectedId||question.dismissed||user.content!==option.prompt)throw Error("Ce choix n’est plus disponible.");
+          if(!question||!option||question.selectedId||question.dismissed||user.content!==option.prompt)throw Error("Esta escolha não está mais disponível.");
           question.selectedId=option.id;
         }
         // A free answer also closes the outstanding question; history is retained.

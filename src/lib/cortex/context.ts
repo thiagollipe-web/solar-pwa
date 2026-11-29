@@ -47,9 +47,9 @@ export function compactRepoMap(nodes: GraphNode[], objective: string, preferred:
   const words = new Set(objective.toLowerCase().split(/[^\p{L}\p{N}_$]+/u).filter(Boolean));
   const preferredSet = new Set(preferred);
   const ranked = [...nodes].sort((a, b) => scoreNode(b, words, preferredSet) - scoreNode(a, words, preferredSet) || a.path.localeCompare(b.path));
-  let output = "RepoMap (signatures structurelles compactes) :\n";
+  let output = "RepoMap (assinaturas estruturais compactas):\n";
   for (const node of ranked) {
-    const entry = `${node.path} #${node.hash}\n  ${node.details.slice(0, 8).map(detail => detail.signature).join("; ") || "(sans symbole exporté)"}${node.dependencies.length ? `\n  imports locaux: ${node.dependencies.join(", ")}` : ""}\n`;
+    const entry = `${node.path} #${node.hash}\n  ${node.details.slice(0, 8).map(detail => detail.signature).join("; ") || "(sem símbolo exportado)"}${node.dependencies.length ? `\n  imports locais: ${node.dependencies.join(", ")}` : ""}\n`;
     if (output.length + entry.length > characterBudget) break;
     output += entry;
   }
@@ -66,7 +66,7 @@ export async function prepareContext(intent: SolarIntent, project: AgentProject,
     if(semantic){const facts=await inspectBuilderSource(path,text,view.files);builderFacts.set(path,facts);}
     const key = `${project.id}:${semantic}:${contentHash(view.files.join("\n"))}:${path}`, hash = contentHash(text);
     let node = cache.get(key);
-    if (!node || node.hash !== hash) { node = inspectSource(path, text, view.files); if(semantic){const ast=semanticSource(path,text);node.symbols=[...new Set([...node.symbols,...ast.symbols.map(s=>s.name)])];node.details.push(...ast.symbols.map(s=>({name:s.name,kind:"function" as const,signature:`${s.kind} ${s.name} [${s.id}] ${s.editable?"édition AST":"lecture seule; édition par plage gardée si nécessaire"}`})));} cache.set(key, node); }
+    if (!node || node.hash !== hash) { node = inspectSource(path, text, view.files); if(semantic){const ast=semanticSource(path,text);node.symbols=[...new Set([...node.symbols,...ast.symbols.map(s=>s.name)])];node.details.push(...ast.symbols.map(s=>({name:s.name,kind:"function" as const,signature:`${s.kind} ${s.name} [${s.id}] ${s.editable?"edição AST":"somente leitura; edição por intervalo protegido, se necessário"}`})));} cache.set(key, node); }
     if(semantic)node={...node,dependencies:[...new Set([...node.dependencies,...(builderFacts.get(path)?.imports.flatMap(item=>item.target?[item.target]:[])??[])])]};
     if(!nodes.some(item=>item.path===path))nodes.push(node);
     while (cache.size > 500) cache.delete(cache.keys().next().value!);
@@ -80,7 +80,7 @@ export async function prepareContext(intent: SolarIntent, project: AgentProject,
     if (context.files.length >= maxFiles || context.files.some(f => f.path === path) || room < 500) continue;
     signal.throwIfAborted();
     const source=await view.readFile(path,signal),maximum=Math.min(room,5000);
-    const content = source.length>maximum?source.slice(0,Math.max(0,maximum-100))+'\n[Extrait seulement : dépendance tronquée; lire la plage avant édition.]':source;
+    const content = source.length>maximum?source.slice(0,Math.max(0,maximum-100))+'\n[Somente trecho: dependência truncada; leia o intervalo antes de editar.]':source;
     context.files.push({ path, content, score: 5 }); room -= content.length;
   }
   // Make the graph real even when the first context pass only selected a few

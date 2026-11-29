@@ -10,5 +10,5 @@ export function LiquidGlassLogoReveal({onDone}:{onDone:()=>void}){
   const cleanup=startGlass(canvas,'/solar-icon.png',onDone),timeout=setTimeout(onDone,8000);
   return()=>{clearTimeout(timeout);cleanup();canvas.remove();};
  },[onDone]);
- return <div ref={wrap} className="solar-launch" role="status" aria-label="Ouverture de Solar"><img src="/solar-icon.png" alt="" className="solar-launch-fallback"/></div>;
+ return <div ref={wrap} className="solar-launch" role="status" aria-label="Abertura do Solar"><img src="/solar-icon.png" alt="" className="solar-launch-fallback"/></div>;
 }

@@ -82,7 +82,7 @@ export function loadBundledSkills(files: Record<string, string> = sourceFiles): 
         priority: (["critical", "high", "medium", "low"].includes(priority) ? priority : "medium") as SolarSkill["priority"],
         triggers: getArray("triggers"), compatibleSkills: getArray("compatible_with"), scope: getArray("scope"),
         description: summary(content), content });
-    } catch (error) { errors.push(`${path}: ${error instanceof Error ? error.message : "fichier invalide"}`); }
+    } catch (error) { errors.push(`${path}: ${error instanceof Error ? error.message : "arquivo inválido"}`); }
   }
   return { skills, errors };
 }
@@ -126,18 +126,18 @@ function routeIds(input: SkillRouteInput, modelClass: ModelClass) {
   const add = (id: string, reason: string) => { if (!ids.has(id)) { ids.add(id); reasons.set(id, reason); } };
 
   if (input.skillsMode === "manual") {
-    for (const id of input.manualSkillIds ?? []) add(id, "sélection manuelle pour cette session");
+    for (const id of input.manualSkillIds ?? []) add(id, "seleção manual para esta sessão");
     return { ids, reasons, modelClass };
   }
 
-  if (input.workMode || present("coding") || input.attachments && /\.(?:tsx?|jsx?|rs|py|swift|go|java|css|html)\b/i.test(text)) add("solar.software-engineer", input.workMode ? "Mode Solar Chat — projets" : "demande de développement ou de modification de code");
-  if (present("debugging")) { add("solar.debugging", "symptôme, erreur ou demande de correction"); add("solar.software-engineer", "correction technique"); }
-  if (present("uiDesign")) add("solar.premium-ui-design", "demande de conception d’interface");
-  if (present("motion")) { add("solar.motion-design", "demande de mouvement ou d’animation"); add("solar.premium-ui-design", "conception de l’interface animée"); }
-  if (present("presentation")) { add("solar.presentation-design", "création ou modification d’une présentation"); add("solar.artifact-builder", "livrable de présentation"); }
-  if (present("presentation") && present("presentationAnimation")) add("solar.presentation-animation", "animations de diapositives demandées");
-  if (input.artifact || present("artifact") && (present("coding") || present("uiDesign") || present("presentation") || input.attachments)) add("solar.artifact-builder", "production d’un livrable complet");
-  if (input.attachments && ids.has("solar.software-engineer")) add("solar.artifact-builder", "fichiers du projet à modifier");
+  if (input.workMode || present("coding") || input.attachments && /\.(?:tsx?|jsx?|rs|py|swift|go|java|css|html)\b/i.test(text)) add("solar.software-engineer", input.workMode ? "Modo Solar Chat — projetos" : "solicitação de desenvolvimento ou modificação de código");
+  if (present("debugging")) { add("solar.debugging", "sintoma, erro ou pedido de correção"); add("solar.software-engineer", "correction technique"); }
+  if (present("uiDesign")) add("solar.premium-ui-design", "solicitação de concepção de interface");
+  if (present("motion")) { add("solar.motion-design", "solicitação de movimento ou animação"); add("solar.premium-ui-design", "concepção da interface animada"); }
+  if (present("presentation")) { add("solar.presentation-design", "criação ou modificação de uma apresentação"); add("solar.artifact-builder", "entregável de apresentação"); }
+  if (present("presentation") && present("presentationAnimation")) add("solar.presentation-animation", "animações de slides solicitadas");
+  if (input.artifact || present("artifact") && (present("coding") || present("uiDesign") || present("presentation") || input.attachments)) add("solar.artifact-builder", "produção de um entregável completo");
+  if (input.attachments && ids.has("solar.software-engineer")) add("solar.artifact-builder", "arquivos do projeto a modificar");
 
   return { ids, reasons, modelClass };
 }
@@ -176,19 +176,19 @@ export function routeSkills(input: SkillRouteInput, registry: SolarSkill[] = sol
     if (remaining < 180) break;
     const reserve = selectedSkills.length > selected.length + 1 ? 160 : 0;
     const body = compactFor(skill, modelClass, Math.max(180, Math.min(skill.content.length, remaining - reserve)));
-    selected.push({ skill, reason: route.reasons.get(skill.id) ?? "contexte de la tâche", injectedContent: body });
+    selected.push({ skill, reason: route.reasons.get(skill.id) ?? "contexto da tarefa", injectedContent: body });
     remaining -= body.length + skill.name.length + 28;
   }
   const modelNotes: Record<ModelClass, string> = {
-    "solar-4b": "Modèle local compact : applique ces règles directement, garde le plan court et traite seulement les fichiers et éléments utiles à la demande.",
-    "solar-9b": "Modèle local intermédiaire : planifie brièvement, modifie les éléments ciblés et vérifie le résultat avant de répondre.",
-    "solar-12b": "Modèle local : adapte le niveau de détail à la tâche et vérifie les références entre les éléments modifiés.",
-    cloud: "Adapte la profondeur des consignes à la tâche et conserve le contexte utile sans répéter les règles.",
-    "other-local": "Modèle local : donne des consignes ciblées et réserve le contexte aux fichiers nécessaires à la tâche.",
+    "solar-4b": "Modelo local compacto: aplique estas regras diretamente, mantenha o plano curto e trate somente os arquivos e elementos úteis à solicitação.",
+    "solar-9b": "Modelo local intermediário: planeje brevemente, modifique os elementos visados e verifique o resultado antes de responder.",
+    "solar-12b": "Modelo local: adapte o nível de detalhe à tarefa e verifique as referências entre os elementos modificados.",
+    cloud: "Adapte a profundidade das instruções à tarefa e conserve o contexto útil sem repetir as regras.",
+    "other-local": "Modelo local: dê instruções direcionadas e reserve o contexto aos arquivos necessários à tarefa.",
   };
   const instruction = selected.map(({ skill, reason, injectedContent }) => `
 [Skill Solar · ${skill.name} · ${skill.version}]
-Sélectionné pour : ${reason}.
+Selecionado para: ${reason}.
 ${injectedContent}`).join("\n").slice(0, budget);
   return { modelClass, selected, instruction: instruction ? `${modelNotes[modelClass]}\n${instruction}`.slice(0,budget) : "", budget };
 }

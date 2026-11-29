@@ -7,7 +7,7 @@ export function conversationRequirements(messages:{id:string;role:string;content
   const retired=new Set<string>();
   for(let index=0;index<messages.length;index++){const message=messages[index];if(message.role==='user')for(const id of message.supersedes??[])if(messages.slice(0,index).some(previous=>previous.role==='user'&&previous.id===id))retired.add(id);}
   for(const message of messages){if(message.role!=='user'||retired.has(message.id)||!message.content.trim()||unique.has(message.content))continue;unique.add(message.content);entries.push(`[message ${message.id}] ${message.content}`);}
-  return entries.length?`EXIGENCES DES TOURS PRÉCÉDENTS (citations utilisateur; la demande courante prévaut en cas de changement explicite)\n${entries.join('\n\n')}`:'';
+  return entries.length?`EXIGÊNCIAS DOS TURNOS ANTERIORES (citações do usuário; a solicitação atual prevalece em caso de mudança explícita)\n${entries.join('\n\n')}`:'';
 }
 /** Exact duplicate paragraphs only; code fences are kept intact. No LLM,
  * paraphrase, inferred expiry, or deletion of a distinct user constraint. */

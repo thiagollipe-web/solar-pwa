@@ -110,3 +110,13 @@ Vérifications locales : compilation et bundle macOS 0.16.0 réussis ; DMG véri
 ## Ajustement demandé — continuité de l’ouverture (3 novembre 2026)
 
 Le code se déploie désormais sur 620 ms, reste figé en plein écran, puis est emporté par les volets diagonaux pendant 650 ms. Le fondu anticipé qui faisait disparaître le code avant l’ouverture est supprimé. Le callback de fin est stable pour empêcher une relance de l’animation lors des rendus React. Build et DMG 0.16.0 reconstruits et vérifiés (SHA-256 `eaa5a75b99dfdf6bbaea868b93918738670a3a1605374759f01c811ee07705a1`), signature et fenêtre native validées. Build finale installée et ouverte dans `~/Applications/Solar.app`; précédente sauvegardée dans `~/Applications/Solar.app.before-code-transition-final-20261103`. Aucun push.
+
+## PWA web — correção do cadastro e interface em português (29 novembro 2026)
+
+Causa observada no site publicado: a criação do agente no cadastro inicial falhava com "Escolha um nome e um mascote válidos", mesmo com nome e mascote certos. A validação em `createTeamAgent` rejeita o cadastro quando a equipe não existe no armazenamento (`data.team` ausente). Auto-reparo aplicado: se a equipe não existe, ela é criada vazia na hora, antes da validação — o cadastro não pode mais falhar por esse motivo. A causa raiz da ausência da equipe no armazenamento não foi identificada (o fluxo local passa; o erro só apareceu no site publicado).
+
+Interface traduzida do francês para português brasileiro (~230 arquivos, incluindo títulos, botões, mensagens de erro, instruções padrão dos agentes e prompts de transformação de texto). A tradução inicial renomeou identificadores de código por engano (`Date` → `Data`, `NonNullable` → `NãoNullable`, `AgentProfileDialog` → `AgentPerfileDialog`, entre outros) e quebrou o build; todos foram revertidos aos nomes originais e o `tsc -b` passa com zero erros. Chaves de armazenamento, IDs de provedores/modelos, URL do proxy e nomes de classes não foram alterados.
+
+Validação local: `tsc -b` zero erros; `vite build` OK; reprodução do cadastro com Playwright (viewport móvel, toque) cria o agente em ~1 s, zero erros de console, zero requisições pendentes; tela de conversa em português conferida por captura de tela.
+
+Limites da v1 (inalterados): sem streaming (a resposta chega inteira), sem voz, sem projetos, sem OAuth/Google, sem OpenCode, sem ferramentas e sem anexos de imagem. Segredos de outros provedores ficam em texto claro no localStorage no modo web; só a chave Maritaca fica no servidor (proxy). O cache do service worker é `solar-pwa-v1`.

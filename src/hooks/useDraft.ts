@@ -10,14 +10,14 @@ export function useDraft(id: string) {
   const loaded = useRef(new Set<string>()); const pending = useRef(new Map<string, Draft>()); const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
   const flush = useCallback(async (key?: string) => {
     const entries = key ? [[key, pending.current.get(key)] as const] : [...pending.current.entries()];
-    for (const [key, value] of entries) { if (!value) continue; clearTimeout(timers.current.get(key)); timers.current.delete(key); try { await solarStore.saveDraft(value); if (pending.current.get(key) === value) pending.current.delete(key); setError(""); } catch { setError("Le brouillon reste visible, mais sa sauvegarde a échoué. Vérifie le stockage disponible."); } }
+    for (const [key, value] of entries) { if (!value) continue; clearTimeout(timers.current.get(key)); timers.current.delete(key); try { await solarStore.saveDraft(value); if (pending.current.get(key) === value) pending.current.delete(key); setError(""); } catch { setError("O rascunho continua visível, mas não foi possível salvá-lo. Verifique o armazenamento disponível."); } }
   }, []);
   useEffect(() => {
-    if (!loaded.current.has(id)) void solarStore.getDraft(id).then(value => { loaded.current.add(id); if (!draftRef.current[id]) { const next = { ...draftRef.current, [id]: value ?? blank(id) }; draftRef.current = next; setDrafts(next); } }).catch(() => { setError("Impossible de restaurer le brouillon enregistré. Ton nouveau texte reste utilisable."); if (!draftRef.current[id]) { const next = { ...draftRef.current, [id]: blank(id) }; draftRef.current = next; setDrafts(next); } });
+    if (!loaded.current.has(id)) void solarStore.getDraft(id).then(value => { loaded.current.add(id); if (!draftRef.current[id]) { const next = { ...draftRef.current, [id]: value ?? blank(id) }; draftRef.current = next; setDrafts(next); } }).catch(() => { setError("Não foi possível restaurar o rascunho salvo. Seu novo texto continua utilizável."); if (!draftRef.current[id]) { const next = { ...draftRef.current, [id]: blank(id) }; draftRef.current = next; setDrafts(next); } });
     return () => { void flush(id); };
   }, [id, flush]);
   useEffect(() => {
-    const save = () => { if (!(window as Window & { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__) { try { localStorage.setItem(scopedKey("solar.draft-recovery.v3"), JSON.stringify(Object.values(draftRef.current).filter(draft => !draft.conversationId.startsWith("temp:")))); } catch { setError("Impossible de sauvegarder les brouillons avant la fermeture."); } } void flush(); }; const visibility = () => { if (document.visibilityState === "hidden") save(); };
+    const save = () => { if (!(window as Window & { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__) { try { localStorage.setItem(scopedKey("solar.draft-recovery.v3"), JSON.stringify(Object.values(draftRef.current).filter(draft => !draft.conversationId.startsWith("temp:")))); } catch { setError("Não foi possível salvar os rascunhos antes do fechamento."); } } void flush(); }; const visibility = () => { if (document.visibilityState === "hidden") save(); };
     window.addEventListener("pagehide", save); document.addEventListener("visibilitychange", visibility);
     // Native close waits for disk persistence; browser localStorage writes happen synchronously in the driver.
     let unlisten: (() => void) | undefined; let disposed = false;

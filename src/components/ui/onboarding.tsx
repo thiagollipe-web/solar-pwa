@@ -112,7 +112,7 @@ export function Onboarding({
   const pull = async (name: string) => {
     const local = providers.find((p) => p.protocol === "ollama" && p.enabled);
     if (!local) {
-      setError("Installe et démarre Ollama, puis détecte sa connexion.");
+      setError("Instale e inicie o Ollama e detecte a conexão dele.");
       return;
     }
     setBusy(true);
@@ -128,7 +128,7 @@ export function Onboarding({
     } catch (e) {
       setError(
         request.signal.aborted
-          ? "Téléchargement annulé. Tu peux reprendre avec le même modèle."
+          ? "Download cancelado. Você pode continuar com o mesmo modelo."
           : String(e),
       );
     } finally {
@@ -147,32 +147,31 @@ export function Onboarding({
       }
       role="dialog"
       aria-modal="true"
-      aria-label="Configuration de Solar"
+      aria-label="Configuração do Solar"
     >
       <div className="onboarding-content">
         <div className={`solar-banner onboarding-banner ${plan}`}><img src="/solar-icon.png" alt=""/><span className="wordmark">Solar</span></div>
-        <p className="onboarding-step-label">{planStep ? "TON OFFRE" : `CONFIGURATION · ${step + 1} / 6`}</p>
-        {planStep ? <><h1>Ton Solar, à ton rythme.</h1><p>Starter est gratuit. Les offres Pro et Max sont des abonnements mensuels gérés par Stripe.</p><SubscriptionPage cloudOnly/><Button className="primary-button" onClick={() => { setPlanStep(false); setStep(1); }}>Continuer avec {planName(plan)}</Button><Button variant="ghost" onClick={() => setPlanStep(false)}>Retour</Button></> : step === 0 ? (
+        <p className="onboarding-step-label">{planStep ? "SUA OFERTA" : `CONFIGURAÇÃO · ${step + 1} / 6`}</p>
+        {planStep ? <><h1>Seu Solar, no seu ritmo.</h1><p>O Starter é gratuito. As ofertas Pro e Max são assinaturas mensais gerenciadas pelo Stripe.</p><SubscriptionPage cloudOnly/><Button className="primary-button" onClick={() => { setPlanStep(false); setStep(1); }}>Continuar com {planName(plan)}</Button><Button variant="ghost" onClick={() => setPlanStep(false)}>Voltar</Button></> : step === 0 ? (
           <>
             <h1>Welcome to Solar</h1>
             <p>
-              Ton espace pour penser, créer et travailler.
+              Seu espaço para pensar, criar e trabalhar.
               <br />
-              Local ou connecté, sans compte obligatoire.
+              Local ou conectado, sem conta obrigatória.
             </p>
             <Button className="primary-button" onClick={() => setPlanStep(true)}>
-              Commencer
+              Começar
             </Button>
             <button className="text-button" onClick={() => void finish()}>
-              Configurer plus tard
+              Configurar mais tarde
             </button>
           </>
         ) : step === 1 ? (
           <>
-            <h1>À toi de choisir</h1>
+            <h1>A você escolher</h1>
             <p>
-              Tu peux connecter plusieurs fournisseurs ou continuer sans clé
-              API.
+              Você pode conectar vários provedores ou continuar sem chave de API.
             </p>
             <div className="onboarding-providers">
               {presets.map((p) => (
@@ -199,15 +198,15 @@ export function Onboarding({
                 setEditing(chosen.find((c) => c !== "Ollama"));
               }}
             >
-              Continuer
+              Continuar
             </Button>
             <button className="text-button" onClick={() => setStep(3)}>
-              Ignorer cette étape
+              Pular esta etapa
             </button>
           </>
         ) : step === 2 ? (
           <>
-            <h1>Connectons tes modèles</h1>
+            <h1>Vamos conectar seus modelos</h1>
             {editing || existingForm ? (
               renderForm(
                 existingForm ?? presets.find((p) => p.name === editing)!,
@@ -226,7 +225,7 @@ export function Onboarding({
                         className="small-button"
                         onClick={() => setEditing(name)}
                       >
-                        Configurer {name}
+                        Configurar {name}
                       </Button>
                     ))}
                 </div>
@@ -235,10 +234,9 @@ export function Onboarding({
             )}
             {chosen.includes("Ollama") && (
               <section>
-                <h2>Utilises-tu déjà Ollama ?</h2>
+                <h2>Você já usa o Ollama?</h2>
                 <p>
-                  Ollama fait tourner des modèles sur ton Mac. Il doit être
-                  démarré pour que Solar puisse les détecter.
+                  O Ollama executa modelos no seu Mac. Ele precisa estar iniciado para que o Solar possa detectá-los.
                 </p>
                 <Button
                   variant="outline"
@@ -246,47 +244,46 @@ export function Onboarding({
                   disabled={busy}
                   onClick={() => void detect()}
                 >
-                  {busy ? "Détection en cours…" : "Lancer la détection"}
+                  {busy ? "Detecção em andamento…" : "Iniciar a detecção"}
                 </Button>
-                {ollamaStatus && <p className="ollama-onboarding-status" role="status">{!ollamaStatus.supported ? "La détection est disponible dans l’application macOS." : ollamaStatus.running ? ollamaStatus.models.length ? `Ollama actif · ${ollamaStatus.models.length} modèle(s) détecté(s).` : "Ollama actif · aucun modèle téléchargé." : ollamaStatus.installed ? "Ollama est installé mais arrêté. Démarre-le puis relance la détection." : "Ollama n’est pas installé sur ce Mac."}</p>}
-                {ollamaStatus?.downloaded_models.length ? <p className="ollama-onboarding-status">Modèles téléchargés : {ollamaStatus.downloaded_models.join(", ")}</p> : null}
-                {ollamaStatus?.error && <details className="ollama-technical"><summary>Détail technique</summary><code>{ollamaStatus.error}</code></details>}
+                {ollamaStatus && <p className="ollama-onboarding-status" role="status">{!ollamaStatus.supported ? "A detecção está disponível no aplicativo macOS." : ollamaStatus.running ? ollamaStatus.models.length ? `Ollama ativo · ${ollamaStatus.models.length} modelo(s) detectado(s).` : "Ollama ativo · nenhum modelo baixado." : ollamaStatus.installed ? "O Ollama está instalado, mas parado. Inicie-o e execute a detecção novamente." : "O Ollama não está instalado neste Mac."}</p>}
+                {ollamaStatus?.downloaded_models.length ? <p className="ollama-onboarding-status">Modelos téléchargés : {ollamaStatus.downloaded_models.join(", ")}</p> : null}
+                {ollamaStatus?.error && <details className="ollama-technical"><summary>Detalhe técnico</summary><code>{ollamaStatus.error}</code></details>}
                 <a
                   className="small-button"
                   href="https://ollama.com/download/mac"
                   target="_blank"
                   rel="noopener noreferrer"
                 >
-                  Installer Ollama
+                  Instalar o Ollama
                 </a>
                 <p className="settings-note">
-                  Aucun logiciel n’est installé automatiquement.
+                  Nenhum software é instalado automaticamente.
                 </p>
               </section>
             )}
             <Button className="primary-button" onClick={() => setStep(3)}>
-              Continuer
+              Continuar
             </Button>
           </>
         ) : step === 3 ? (
           <>
-            <h1>Un modèle adapté</h1>
+            <h1>Um modelo adequado</h1>
             {models.some((m) => m.enabled && m.available !== false && providers.some(p=>p.id===m.providerId && p.protocol==="ollama")) || !chosen.includes("Ollama") ? (
               <p>
                 {
                   models.filter((m) => m.enabled && m.available !== false)
                     .length
                 }{" "}
-                modèle(s) disponible(s). Tu pourras les changer à tout moment.
+                modelo(s) disponível(is). Você poderá trocá-los a qualquer momento.
               </p>
             ) : (
               <>
                 <p>
                   {hardware?.totalMemory
-                    ? `Ton appareil dispose de ${(hardware.totalMemory / 2 ** 30).toFixed(0)} Go de mémoire.`
-                    : "La mémoire exacte est disponible dans l’app macOS."}{" "}
-                  Les tailles et besoins ci-dessous sont des estimations, pas
-                  une garantie de vitesse.
+                    ? `Seu aparelho tem ${(hardware.totalMemory / 2 ** 30).toFixed(0)} GB de memória.`
+                    : "A memória exata está disponível no app macOS."}{" "}
+                  Os tamanhos e as necessidades abaixo são estimativas, não uma garantia de velocidade.
                 </p>
                 {recommendModels(hardware?.totalMemory).map((m) => (
                   <div className="model-recommendation" key={m.name}>
@@ -302,7 +299,7 @@ export function Onboarding({
                       disabled={busy}
                       onClick={() => void pull(m.name)}
                     >
-                      Télécharger avec Ollama
+                      Baixar com o Ollama
                     </Button>
                   </div>
                 ))}
@@ -332,7 +329,7 @@ export function Onboarding({
                     className="small-button"
                     onClick={() => controller.current?.abort()}
                   >
-                    Annuler
+                    Cancelar
                   </Button>
                 )}
               </div>
@@ -342,21 +339,21 @@ export function Onboarding({
               disabled={busy}
               onClick={() => setStep(4)}
             >
-              Continuer
+              Continuar
             </Button>
           </>
         ) : step === 4 ? (
           <>
-            <h1>Ton dossier de référence</h1>
-            <p>Choisis un dossier si tu veux que le chat normal puisse retrouver des fichiers pertinents quand tu en parles. L’historique des conversations, lui, reste enregistré localement par Solar.</p>
-            {!native && <p className="settings-note">Le dossier de référence persistant se configure dans l’application Solar installée.</p>}
+            <h1>Sua pasta de referência</h1>
+            <p>Escolha uma pasta se quiser que o chat normal encontre arquivos relevantes quando você falar deles. O histórico de conversas continua salvo localmente pelo Solar.</p>
+            {!native && <p className="settings-note">A pasta de referência persistente é configurada no aplicativo Solar instalado.</p>}
             {workBridge.current?.defaultProject() && <p className="settings-note">Dossier déjà validé : {workBridge.current.defaultProject()!.name}</p>}
-            {pendingFolder && <p className="settings-note">Sélection : {pendingFolder.name}</p>}
+            {pendingFolder && <p className="settings-note">Seleção: {pendingFolder.name}</p>}
             <div className="onboarding-folder-actions">
-              <Button className="small-button" disabled={folderBusy || !native || !workBridge.current} onClick={() => void (async () => { setFolderBusy(true); setError(""); try { setPendingFolder(await workBridge.current?.chooseDefaultProject() ?? null); } catch (e) { setError(e instanceof Error ? e.message : "Impossible d’ouvrir le sélecteur de dossier."); } finally { setFolderBusy(false); } })()}>{folderBusy ? "Ouverture…" : "Choisir un dossier"}</Button>
-              {pendingFolder && <Button className="small-button" disabled={folderBusy} onClick={() => void (async () => { setFolderBusy(true); setError(""); try { if (!workBridge.current) throw new Error("Le service de dossiers n’est pas prêt."); await workBridge.current.confirmDefaultProject(pendingFolder); setPendingFolder(null); } catch (e) { setError(e instanceof Error ? e.message : "Impossible d’enregistrer ce dossier."); } finally { setFolderBusy(false); } })()}>Valider</Button>}
-              {workBridge.current?.defaultProject() && <Button variant="ghost" className="small-button" disabled={folderBusy} onClick={() => void workBridge.current?.clearDefaultProject().then(() => setPendingFolder(null)).catch(e => setError(e instanceof Error ? e.message : "Impossible de retirer ce dossier."))}>Retirer</Button>}
-              <Button className="primary-button" onClick={() => setStep(5)}>Continuer</Button>
+              <Button className="small-button" disabled={folderBusy || !native || !workBridge.current} onClick={() => void (async () => { setFolderBusy(true); setError(""); try { setPendingFolder(await workBridge.current?.chooseDefaultProject() ?? null); } catch (e) { setError(e instanceof Error ? e.message : "Não foi possível abrir o seletor de pasta."); } finally { setFolderBusy(false); } })()}>{folderBusy ? "Abrindo…" : "Escolher uma pasta"}</Button>
+              {pendingFolder && <Button className="small-button" disabled={folderBusy} onClick={() => void (async () => { setFolderBusy(true); setError(""); try { if (!workBridge.current) throw new Error("O serviço de pastas não está pronto."); await workBridge.current.confirmDefaultProject(pendingFolder); setPendingFolder(null); } catch (e) { setError(e instanceof Error ? e.message : "Não foi possível salvar esta pasta."); } finally { setFolderBusy(false); } })()}>Validar</Button>}
+              {workBridge.current?.defaultProject() && <Button variant="ghost" className="small-button" disabled={folderBusy} onClick={() => void workBridge.current?.clearDefaultProject().then(() => setPendingFolder(null)).catch(e => setError(e instanceof Error ? e.message : "Não foi possível remover esta pasta."))}>Remover</Button>}
+              <Button className="primary-button" onClick={() => setStep(5)}>Continuar</Button>
             </div>
           </>
         ) : (
@@ -364,21 +361,21 @@ export function Onboarding({
             <h1>
               {models.some((m) => m.enabled && m.available !== false)
                 ? "Solar is ready."
-                : "Ton espace est prêt."}
+                : "Seu espaço está pronto."}
             </h1>
             <p>
               {models.some((m) => m.enabled && m.available !== false)
-                ? "Choisis un modèle et commence à créer."
-                : "Ajoute un fournisseur dans les paramètres pour commencer à discuter."}
+                ? "Escolha um modelo e comece a criar."
+                : "Adicione um provedor nas configurações para começar a conversar."}
             </p>
             <Button className="primary-button" onClick={() => void finish()}>
-              Commencer à discuter
+              Começar a conversar
             </Button>
           </>
         )}
         {!planStep && step > 0 && step < 5 && (
           <button className="text-button" onClick={() => setStep((s) => s - 1)}>
-            Retour
+            Voltar
           </button>
         )}
         {error && (

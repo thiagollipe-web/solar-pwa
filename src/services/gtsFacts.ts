@@ -32,7 +32,7 @@ export function emitGitHubFacts(prompt:string,calls:CortexToolCall[],now=Date.no
   const day=isoDay(activity.lastPushAt);
   if(!day||Date.parse(activity.lastPushAt)>now)return;
   const elapsed=Math.floor((now-Date.parse(activity.lastPushAt))/86400000);
-  const answer=`Dépôt ${repo} : dernier push le ${day} (UTC), il y a ${elapsed} jour${elapsed===1?'':'s'}.`;
+  const answer=`Repositório ${repo}: último push em ${day} (UTC), há ${elapsed} dia${elapsed===1?'':'s'}.`;
   return limit&&answer.split(/\s+/).length>Number(limit)?undefined:answer;
  }
  const profileCount=/(?:combien(?: de)?|nombre(?: total)? de) contributions(?: figurent| figurant)? sur mon profil(?: GitHub)?/i;
@@ -42,7 +42,7 @@ export function emitGitHubFacts(prompt:string,calls:CortexToolCall[],now=Date.no
  const date=isoDay(activity.lastPushAt),from=isoDay(profile.period?.from),to=isoDay(profile.period?.to),count=profile.contributions?.contributionCalendar?.totalContributions;
  if(!date||!from||!to||from>=to||!Number.isSafeInteger(count)||count<0||Date.parse(activity.lastPushAt)>now)return;
  const elapsed=Math.floor((now-Date.parse(activity.lastPushAt))/86400000);
- const answer=`Dépôt ${repo} : dernier push le ${date} (UTC), il y a ${elapsed} jour${elapsed===1?'':'s'}. Profil GitHub : ${new Intl.NumberFormat('fr-FR').format(count)} contributions visibles du ${from} au ${to}.`;
+ const answer=`Repositório ${repo}: último push em ${date} (UTC), há ${elapsed} dia${elapsed===1?'':'s'}. Perfil do GitHub: ${new Intl.NumberFormat('pt-BR').format(count)} contribuições visíveis de ${from} a ${to}.`;
  if(limit&&answer.split(/\s+/).length>Number(limit))return;
  return answer;
 }
@@ -64,9 +64,9 @@ export function emitLinearFacts(prompt:string,calls:CortexToolCall[]):string|und
  if(rows.some(r=>typeof r.identifier!=='string'||!/^[A-Za-z][\w-]*-\d+$/.test(r.identifier)||typeof r.title!=='string'||r.title.length>250||!Number.isInteger(r.priority)||Number(r.priority)<0||Number(r.priority)>4||r.dueDate==null&&r.due!=null||r.dueDate!=null&&!isoDay(r.dueDate)))return;
  if(count!==undefined&&rows.length<count||count===undefined&&rows.length>10)return;
  const ordered=[...rows].sort((a,b)=>(Number(a.priority)||5)-(Number(b.priority)||5));
- const priority=['non définie','Urgente','Élevée','Normale','Faible'];
+ const priority=['não definida','Urgente','Alta','Normal','Baixa'];
  const selected=ordered.slice(0,count??rows.length);
- const answer=selected.length?selected.map((r,index)=>`${index+1}. ${r.identifier} — ${escape(String(r.title))} ; priorité ${priority[Number(r.priority)]} ; échéance ${r.dueDate?isoDay(r.dueDate):'non précisée'}.`).join('\n'):'Aucun ticket affecté à ton compte Linear.';
+ const answer=selected.length?selected.map((r,index)=>`${index+1}. ${r.identifier} — ${escape(String(r.title))} ; prioridade ${priority[Number(r.priority)]} ; prazo ${r.dueDate?isoDay(r.dueDate):'não informada'}.`).join('\n'):'Nenhum ticket atribuído à sua conta no Linear.';
  const limit=prompt.match(/\bmaximum\s+(\d{1,4})\s+mots\b/i)?.[1];if(limit&&answer.split(/\s+/).length>Number(limit))return;
  return answer;
 }

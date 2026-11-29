@@ -25,7 +25,7 @@ export async function inspectBuilderSource(path:string,source:string,paths:strin
   const cached=cache.get(key);if(cached)return structuredClone(cached);
   const facts:BuilderFacts={path,hash,parser:'unavailable',entry:/(?:^|\/)(?:main|index|App|Root)\.[jt]sx?$/.test(path),components:[],hooks:[],types:[],exports:[],imports:[],scripts:{},diagnostics:[]};
   if(path==='package.json'){
-    try{const pkg=JSON.parse(source);for(const [key,value] of Object.entries(pkg.scripts??{}))if(typeof value==='string')facts.scripts[key]=value.slice(0,180);}catch{facts.diagnostics.push('Manifest JSON invalide.');}
+    try{const pkg=JSON.parse(source);for(const [key,value] of Object.entries(pkg.scripts??{}))if(typeof value==='string')facts.scripts[key]=value.slice(0,180);}catch{facts.diagnostics.push('Manifest JSON inválido.');}
   }else if(/\.[cm]?[jt]sx?$/i.test(path)&&source.length<=300_000){
     try{
       const {parse}=await import('@babel/parser');

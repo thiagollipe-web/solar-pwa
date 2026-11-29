@@ -18,11 +18,11 @@ export class ChatError extends Error {
   constructor(message: string, code: ChatError["code"]) { super(message); this.code = code; }
 }
 const effortConfig: Record<Effort, { maxTokens: number; instruction: string }> = {
-  low: { maxTokens: responseReserve("low"), instruction: "Réponds directement et de manière concise." },
-  medium: { maxTokens: responseReserve("medium"), instruction: "Donne une réponse complète, claire et proportionnée à la question." },
-  high: { maxTokens: responseReserve("high"), instruction: "Analyse la demande avec soin et donne une réponse approfondie et structurée." },
-  xhigh: { maxTokens: responseReserve("xhigh"), instruction: "Vérifie soigneusement les contraintes et les cas limites avant de répondre. Adapte la longueur à la demande." },
-  ultra: { maxTokens: responseReserve("ultra"), instruction: "Traite la demande de manière exhaustive : identifie les ambiguïtés, vérifie les hypothèses, compare les options utiles et fournis une réponse structurée et actionnable." }
+  low: { maxTokens: responseReserve("low"), instruction: "Responda direta e concisamente." },
+  medium: { maxTokens: responseReserve("medium"), instruction: "Dê uma resposta completa, clara e proporcional à pergunta." },
+  high: { maxTokens: responseReserve("high"), instruction: "Analise a solicitação com cuidado e dê uma resposta aprofundada e estruturada." },
+  xhigh: { maxTokens: responseReserve("xhigh"), instruction: "Verifique com cuidado as restrições e os casos extremos antes de responder. Adapte o tamanho à solicitação." },
+  ultra: { maxTokens: responseReserve("ultra"), instruction: "Trate a solicitação de forma exaustiva: identifique as ambiguidades, verifique as hipóteses, compare as opções úteis e forneça uma resposta estruturada e acionável." }
 };
 // Buffer partial tags so internal analysis cannot briefly flash on screen when a tag
 // crosses token boundaries. Ordinary repeated tokens are valid and are never deduplicated.
@@ -68,7 +68,7 @@ export async function streamChat(input: Parameters<typeof streamChatRequest>[0])
   let received = false, characters = 0; let measured: number | undefined;let costUsd:number|undefined=input.provider.protocol==='ollama'?0:undefined;
   try {
     const allowance = reservation ? Math.floor(reservation.reserved - promptEstimate) : Infinity;
-    if (allowance < 1) throw new Error("Le quota cloud restant ne suffit pas à cette demande. Utilise un modèle local ou consulte Utilisation.");
+    if (allowance < 1) throw new Error("A cota restante na nuvem não basta para esta solicitação. Use um modelo local ou consulte Utilização.");
     const result = await streamChatRequest({ ...input, maxOutputTokens: Math.min(input.maxOutputTokens ?? effortConfig[input.effort].maxTokens, allowance), onMetrics: metrics => { if(metrics.costUsd!==undefined&&!(input.provider.protocol==='opencode'&&input.model.startsWith('openai/')))costUsd=metrics.costUsd;meteredInput=metrics.promptTokens??meteredInput;meteredOutput=metrics.tokens??meteredOutput;meteredCached=metrics.promptCachedTokens??meteredCached;if (metrics.tokens !== undefined && metrics.promptTokens !== undefined) measured = metrics.tokens + metrics.promptTokens; input.onMetrics?.(metrics); }, onDelta: text => { if (text) received = true; characters += text.length; input.onDelta(text); } });
     await reservation?.settle(measured ?? promptEstimate + Math.ceil(characters / 3), measured === undefined,costUsd??estimateModelCost(pricing,meteredInput??promptEstimate,meteredOutput??Math.ceil(characters/3),meteredCached),costUsd===undefined,meteredInput??promptEstimate,meteredOutput??Math.ceil(characters/3)); return result;
   } catch (error) { await reservation?.settle(received || (measured ?? 0) > 0 ? measured ?? promptEstimate + Math.ceil(characters / 3) : null, measured === undefined,costUsd??estimateModelCost(pricing,meteredInput??promptEstimate,meteredOutput??Math.ceil(characters/3),meteredCached),costUsd===undefined,meteredInput??promptEstimate,meteredOutput??Math.ceil(characters/3));
@@ -83,9 +83,9 @@ async function streamChatRequest(input: { provider: Provider; model: string; mes
   // le navigateur n'a rien à fournir (voir maritacaProxy.ts).
   const proxyMaritaca = input.provider.protocol === "maritaca-proxy";
   const key = local || proxyMaritaca ? null : await input.vault.get(input.provider.secretRef);
-  if (!local && !proxyMaritaca && !key?.trim()) throw new ChatError("Aucune clé API n’est enregistrée pour ce fournisseur.", "unauthorized");
+  if (!local && !proxyMaritaca && !key?.trim()) throw new ChatError("Nenhuma chave de API está registrada para este provedor.", "unauthorized");
   const effort = effortConfig[input.effort];
-  const messages:any[] = [{ role: "system", content: input.exactSystem?input.systemInstruction??"":`${input.systemInstruction ?? ""} ${effort.instruction} Utilise du Markdown standard si utile : tableaux valides, code avec langage, listes simples. Évite les tableaux ASCII. Ne montre pas ton raisonnement interne. N’invente pas de recherche Internet ni d’accès à des données en temps réel.` }, ...input.messages.filter(message => message.role !== "assistant" || message.status === "completed").map(message => messagePayload(message, local))];
+  const messages:any[] = [{ role: "system", content: input.exactSystem?input.systemInstruction??"":`${input.systemInstruction ?? ""} ${effort.instruction} Use Markdown padrão se for útil: tabelas válidas, código com linguagem, listas simples. Evite tabelas ASCII. Não mostre seu raciocínio interno. Não invente pesquisa na Internet nem acesso a dados em tempo real.` }, ...input.messages.filter(message => message.role !== "assistant" || message.status === "completed").map(message => messagePayload(message, local))];
   for(const [index,call] of (input.toolContext??[]).entries()){
     const id=`solar_call_${index}`;
     messages.push({role:"assistant",content:"",tool_calls:[{id,type:"function",function:{name:call.tool,arguments:local?call.arguments:JSON.stringify(call.arguments)}}]});
@@ -96,15 +96,15 @@ async function streamChatRequest(input: { provider: Provider; model: string; mes
     // Le proxy répond en une seule fois (JSON {text}), sans flux SSE :
     // on émet la réponse complète d'un coup. Les outils et les images ne
     // sont pas pris en charge par ce fournisseur pour le moment.
-    if (input.signal.aborted) throw new ChatError("La génération a été interrompue.", "interrupted");
+    if (input.signal.aborted) throw new ChatError("A geração foi interrompida.", "interrupted");
     if ((input.tools?.length ?? 0) > 0 || (input.toolContext?.length ?? 0) > 0) {
-      throw new ChatError("Les outils ne sont pas encore pris en charge par le fournisseur Maritaca (proxy). Désactive les outils pour cette conversation.", "model");
+      throw new ChatError("As ferramentas ainda não são suportadas pelo provedor Maritaca (proxy). Desative as ferramentas para esta conversa.", "model");
     }
     const proxyMessages = messages.map(message => {
       if (typeof message.content === "string") return { role: message.role, content: message.content };
       const parts = message.content as Array<{ type?: string; text?: string; image_url?: unknown }>;
       if (parts.some(part => part.type === "image_url")) {
-        throw new ChatError("Les images ne sont pas encore prises en charge par le fournisseur Maritaca (proxy). Retire l’image et réessaie.", "model");
+        throw new ChatError("As imagens ainda não são suportadas pelo provedor Maritaca (proxy). Remova a imagem e tente novamente.", "model");
       }
       return { role: message.role, content: parts.map(part => part.text ?? "").join("") };
     });
@@ -117,14 +117,14 @@ async function streamChatRequest(input: { provider: Provider; model: string; mes
         body: JSON.stringify({ provider: "maritaca", messages: proxyMessages, temperature: 0.7, max_tokens: budget }),
       });
     } catch (error) {
-      if (input.signal.aborted) throw new ChatError("La génération a été interrompue.", "interrupted");
-      throw new ChatError(`Impossible de joindre le proxy Maritaca. Vérifie ta connexion puis réessaie.${error instanceof Error && error.message ? ` Détail : ${error.message}` : ""}`, "network");
+      if (input.signal.aborted) throw new ChatError("A geração foi interrompida.", "interrupted");
+      throw new ChatError(`Não foi possível conectar ao proxy da Maritaca. Verifique sua conexão e tente novamente.${error instanceof Error && error.message ? ` Detalhe: ${error.message}` : ""}`, "network");
     }
     let proxyPayload: { text?: unknown; erro?: unknown } = {};
     try { proxyPayload = await proxyResponse.json() as typeof proxyPayload; } catch { /* traité ci-dessous */ }
     if (!proxyResponse.ok || typeof proxyPayload.text !== "string" || !proxyPayload.text.trim()) {
       const detail = typeof proxyPayload.erro === "string" ? proxyPayload.erro : "";
-      throw new ChatError(detail ? `Le proxy Maritaca a refusé la demande : ${detail}` : `Le proxy Maritaca a répondu ${proxyResponse.status}.`, "provider");
+      throw new ChatError(detail ? `O proxy da Maritaca recusou a solicitação: ${detail}` : `O proxy da Maritaca respondeu ${proxyResponse.status}.`, "provider");
     }
     activity("writing");
     input.onDelta(proxyPayload.text);
@@ -135,7 +135,7 @@ async function streamChatRequest(input: { provider: Provider; model: string; mes
   const anthropicMessages=messages.slice(1).map(m=>{
     if(m.role==="tool")return {role:"user",content:[{type:"tool_result",tool_use_id:m.tool_call_id,content:m.content}]};
     if(m.tool_calls)return {role:"assistant",content:m.tool_calls.map((c:any)=>({type:"tool_use",id:c.id,name:c.function.name,input:typeof c.function.arguments==="string"?JSON.parse(c.function.arguments):c.function.arguments}))};
-    return {role:m.role,content:typeof m.content==="string"?m.content:m.content.map((part:any)=>{if(part.type==="image_url"){const match=String(part.image_url.url).match(/^data:([^;]+);base64,(.+)$/);if(!match)throw new ChatError("Image invalide","model");return {type:"image",source:{type:"base64",media_type:match[1],data:match[2]}};}return part;})};
+    return {role:m.role,content:typeof m.content==="string"?m.content:m.content.map((part:any)=>{if(part.type==="image_url"){const match=String(part.image_url.url).match(/^data:([^;]+);base64,(.+)$/);if(!match)throw new ChatError("Imagem inválida","model");return {type:"image",source:{type:"base64",media_type:match[1],data:match[2]}};}return part;})};
   });
   // Ollama thinking models can spend the entire output budget in the separate
   // `thinking` field, leaving Solar with an apparently empty answer. Solar's
@@ -152,10 +152,10 @@ async function streamChatRequest(input: { provider: Provider; model: string; mes
   try { response = local && isNativeSolar()
     ? await streamNativeOllamaChat(input.provider.baseUrl, body, input.signal)
     : await providerFetch(completionUrl(input.provider), { method: "POST", signal: input.signal, headers, body: JSON.stringify(body) }); }
-  catch (error) { if (input.signal.aborted) throw new ChatError("La génération a été interrompue.", "interrupted"); if(isSolarCloudProvider(input.provider))throw new ChatError(SOLAR_CLOUD_BUSY_MESSAGE,"network"); const detail = error instanceof Error && error.message ? ` Détail : ${error.message}` : ""; throw new ChatError(`Impossible de joindre ${input.provider.name}. Vérifie que le service répond à ${input.provider.baseUrl}.${detail}`, "network"); }
+  catch (error) { if (input.signal.aborted) throw new ChatError("A geração foi interrompida.", "interrupted"); if(isSolarCloudProvider(input.provider))throw new ChatError(SOLAR_CLOUD_BUSY_MESSAGE,"network"); const detail = error instanceof Error && error.message ? ` Detalhe: ${error.message}` : ""; throw new ChatError(`Não foi possível conectar a ${input.provider.name}. Verifique se o serviço responde a ${input.provider.baseUrl}.${detail}`, "network"); }
   if(isSolarCloudProvider(input.provider)&&solarCloudBusyStatus(response.status))throw new ChatError(SOLAR_CLOUD_BUSY_MESSAGE,"provider");
-  if (response.status === 401 || response.status === 403) throw new ChatError("La clé API a été refusée par le fournisseur.", "unauthorized");
-  if (response.status === 404) throw new ChatError("Le modèle ou l’URL de l’API est introuvable.", "model");
+  if (response.status === 401 || response.status === 403) throw new ChatError("A chave de API foi recusada pelo provedor.", "unauthorized");
+  if (response.status === 404) throw new ChatError("O modelo ou a URL da API não foi encontrado.", "model");
   const providerErrorDetail = async () => {
     const header = response.headers.get("x-ollama-error");
     if (header?.trim()) return header.trim().slice(0, 1200);
@@ -168,15 +168,15 @@ async function streamChatRequest(input: { provider: Provider; model: string; mes
   };
   if ([400, 415, 422].includes(response.status) && input.messages.some(message => message.attachments?.some(item => item.kind === "image"))) {
     const detail = await providerErrorDetail();
-    throw new ChatError(isSolarCloudProvider(input.provider)?"Solar Cloud n’a pas accepté cette image. Essaie un format ou un modèle compatible.":`Le fournisseur n’a pas accepté cette demande avec image.${detail ? ` Détail : ${detail}` : ""}`, "model");
+    throw new ChatError(isSolarCloudProvider(input.provider)?"O Solar Cloud não aceitou esta imagem. Tente um formato ou um modelo compatível.":`O provedor não aceitou esta solicitação com imagem.${detail ? ` Detalhe: ${detail}` : ""}`, "model");
   }
   if (!response.ok || !response.body) {
     const detail = await providerErrorDetail();
     if(isSolarCloudProvider(input.provider)){
-      if([400,415,422].includes(response.status))throw new ChatError(/tool|function|format|schema/i.test(detail)?`Solar Cloud (HTTP ${response.status}) : format ou schéma d’outils non accepté.`:'Solar Cloud n’a pas accepté cette demande. Vérifie le modèle et la taille du contexte.',"model");
+      if([400,415,422].includes(response.status))throw new ChatError(/tool|function|format|schema/i.test(detail)?`Solar Cloud (HTTP ${response.status}) : formato ou esquema de ferramentas não aceito.`:'O Solar Cloud não aceitou esta solicitação. Verifique o modelo e o tamanho do contexto.',"model");
       throw new ChatError(SOLAR_CLOUD_BUSY_MESSAGE,"provider");
     }
-    throw new ChatError(detail ? `${local ? "Ollama" : input.provider.name} (HTTP ${response.status}) : ${detail}` : `Le fournisseur a répondu ${response.status}.`, local ? "model" : "provider");
+    throw new ChatError(detail ? `${local ? "Ollama" : input.provider.name} (HTTP ${response.status}) : ${detail}` : `O provedor respondeu ${response.status}.`, local ? "model" : "provider");
   }
   activity("waiting");
   const reader = response.body.getReader(); const decoder = new TextDecoder(); const filter = new VisibleTextFilter(() => activity("thinking"));
@@ -192,14 +192,14 @@ async function streamChatRequest(input: { provider: Provider; model: string; mes
   const parse = (data: string) => {
     if (data === "[DONE]") { completed = true; return; }
     let payload: { type?:string; delta?:{type?:string;text?:string;thinking?:string}; total_duration?:number;load_duration?:number;prompt_eval_count?:number;prompt_eval_cached_count?:number;prompt_eval_duration?:number;eval_count?:number;eval_duration?:number; error?: unknown; done?: boolean; done_reason?: string; message?: { content?: string; thinking?: string; tool_calls?: {function:{name:string;arguments:unknown}}[] }; choices?: Array<{ finish_reason?:string; delta?: { content?: string; reasoning_content?: string; reasoning?: string }; message?: { content?: string } }> };
-    try { payload = JSON.parse(data); } catch { throw new ChatError(isSolarCloudProvider(input.provider)?SOLAR_CLOUD_BUSY_MESSAGE:"Le flux de réponse du fournisseur est invalide.", isSolarCloudProvider(input.provider)?"provider":"invalid-response"); }
+    try { payload = JSON.parse(data); } catch { throw new ChatError(isSolarCloudProvider(input.provider)?SOLAR_CLOUD_BUSY_MESSAGE:"O fluxo de resposta do provedor é inválido.", isSolarCloudProvider(input.provider)?"provider":"invalid-response"); }
     if (payload.error) {
       if(isSolarCloudProvider(input.provider)){
         const code=solarCloudStreamError(payload.error);
-        throw new ChatError(code==='busy'?SOLAR_CLOUD_BUSY_MESSAGE:code==='unauthorized'?'La connexion Solar Cloud a été refusée. Vérifie ta clé dans les paramètres.':'Solar Cloud n’a pas accepté cette demande. Vérifie le modèle et la taille du contexte.',code==='busy'?'provider':code);
+        throw new ChatError(code==='busy'?SOLAR_CLOUD_BUSY_MESSAGE:code==='unauthorized'?'A conexão com o Solar Cloud foi recusada. Verifique sua chave nas configurações.':'O Solar Cloud não aceitou esta solicitação. Verifique o modelo e o tamanho do contexto.',code==='busy'?'provider':code);
       }
       const detail = typeof payload.error === "string" ? payload.error : "";
-      throw new ChatError(detail ? `Ollama : ${detail}` : "Le fournisseur a signalé une erreur pendant la génération. Vérifie le modèle sélectionné puis réessaie.", "provider");
+      throw new ChatError(detail ? `Ollama : ${detail}` : "O provedor sinalizou um erro durante a geração. Verifique o modelo selecionado e tente novamente.", "provider");
     }
     type TokenUsage = { cost?:number; prompt_tokens?:number; completion_tokens?:number; input_tokens?:number; output_tokens?:number; cache_creation_input_tokens?:number; cache_read_input_tokens?:number };
     const metered = payload as typeof payload & { usage?:TokenUsage; message?:{usage?:TokenUsage} };
@@ -215,8 +215,8 @@ async function streamChatRequest(input: { provider: Provider; model: string; mes
     if(anthropic){
       const block=payload as any;
       if(block.type==="content_block_start"&&block.content_block?.type==="tool_use")cloudCalls.set(block.index,{name:block.content_block.name,arguments:"",initial:block.content_block.input});
-      if(block.type==="content_block_delta"&&block.delta?.type==="input_json_delta"){const call=cloudCalls.get(block.index);if(!call)throw new ChatError("Appel d’outil fragmenté invalide.","invalid-response");call.arguments+=block.delta.partial_json??"";}
-      if(cloudCalls.size>20||[...cloudCalls.values()].some(call=>call.arguments.length>100000||call.name.length>200))throw new ChatError("Appel d’outil trop volumineux.","invalid-response");
+      if(block.type==="content_block_delta"&&block.delta?.type==="input_json_delta"){const call=cloudCalls.get(block.index);if(!call)throw new ChatError("Chamada de ferramenta fragmentada inválida.","invalid-response");call.arguments+=block.delta.partial_json??"";}
+      if(cloudCalls.size>20||[...cloudCalls.values()].some(call=>call.arguments.length>100000||call.name.length>200))throw new ChatError("Chamada de ferramenta muito grande.","invalid-response");
       if(block.type==="message_delta"&&block.delta?.stop_reason==="max_tokens")stopReason="length";
       if(payload.type==="message_stop"){completed=true;return;}if(payload.delta?.type==="thinking_delta")activity("thinking");if(payload.delta?.type==="text_delta"&&typeof payload.delta.text==="string")emit(payload.delta.text);return;
     }
@@ -224,16 +224,16 @@ async function streamChatRequest(input: { provider: Provider; model: string; mes
     else {
       const choice = payload.choices?.[0];
       if(choice?.finish_reason==="length")stopReason="length";
-      if((choice as any)?.delta?.refusal)throw new ChatError("Le modèle a refusé cette demande. Aucun nouvel outil n’a été exécuté.","refused");
+      if((choice as any)?.delta?.refusal)throw new ChatError("O modelo recusou esta solicitação. Nenhuma ferramenta nova foi executada.","refused");
       const delta=(choice as any)?.delta?.tool_calls;
-      if(delta)for(const chunk of delta){const index=chunk.index??0;const call=cloudCalls.get(index)??{name:"",arguments:""};if(chunk.function?.name)call.name+=chunk.function.name;if(chunk.function?.arguments)call.arguments+=chunk.function.arguments;cloudCalls.set(index,call);if(cloudCalls.size>20||call.arguments.length>100000||call.name.length>200)throw new ChatError("Appel d’outil trop volumineux.","invalid-response");}
+      if(delta)for(const chunk of delta){const index=chunk.index??0;const call=cloudCalls.get(index)??{name:"",arguments:""};if(chunk.function?.name)call.name+=chunk.function.name;if(chunk.function?.arguments)call.arguments+=chunk.function.arguments;cloudCalls.set(index,call);if(cloudCalls.size>20||call.arguments.length>100000||call.name.length>200)throw new ChatError("Chamada de ferramenta muito grande.","invalid-response");}
       if (choice?.delta?.reasoning_content || choice?.delta?.reasoning) activity("thinking");
       if (typeof choice?.delta?.content === "string") emit(choice.delta.content);
       else if (typeof choice?.message?.content === "string") {
         // Explicit full-message snapshots are different from deltas. Accept only
         // monotonic snapshots to avoid replaying an entire answer.
         const content = choice.message.content;
-        if (!content.startsWith(snapshot)) throw new ChatError("Le fournisseur a envoyé une réponse incohérente.", "invalid-response");
+        if (!content.startsWith(snapshot)) throw new ChatError("O provedor enviou uma resposta incoerente.", "invalid-response");
         emit(content.slice(snapshot.length)); snapshot = content;
       }
     }
@@ -252,19 +252,19 @@ async function streamChatRequest(input: { provider: Provider; model: string; mes
       for (const raw of lines) line(raw.replace(/\r$/, ""));
       if (done) { if (buffer) line(buffer.replace(/\r$/, "")); if (dataLines.length) parse(dataLines.join("\n")); break; }
     }
-    if (input.signal.aborted) throw new ChatError("La génération a été interrompue.", "interrupted");
-    if (!completed) throw new ChatError("Le flux s’est arrêté avant la fin de la réponse. Tu peux réessayer.", "network");
+    if (input.signal.aborted) throw new ChatError("A geração foi interrompida.", "interrupted");
+    if (!completed) throw new ChatError("O fluxo parou antes do fim da resposta. Você pode tentar novamente.", "network");
     for(const call of cloudCalls.values()){
-      try{if(!call.name)throw Error();toolCalls.push({name:call.name,arguments:call.arguments?JSON.parse(call.arguments):call.initial??{}});}catch{throw new ChatError("Le fournisseur a produit des paramètres d’outil incomplets.","invalid-response");}
+      try{if(!call.name)throw Error();toolCalls.push({name:call.name,arguments:call.arguments?JSON.parse(call.arguments):call.initial??{}});}catch{throw new ChatError("O provedor produziu parâmetros de ferramenta incompletos.","invalid-response");}
     }
     if(toolCalls.length&&(stopReason as string)!=="length")stopReason="tool_calls";
-    if(!visibleLength&&!toolCalls.length&&(rawContentLength>0||(stopReason as string)==='length'))throw new ChatError("Le modèle n’a pas produit de réponse finale exploitable. Produis une réponse visible à partir des résultats déjà reçus, sans relancer les lectures.","invalid-response");
-    if (!visibleLength && !toolCalls.length) throw new ChatError(isSolarCloudProvider(input.provider)?SOLAR_CLOUD_BUSY_MESSAGE:"Le fournisseur n’a renvoyé aucune réponse visible. Essaie un autre modèle ou un effort différent.", isSolarCloudProvider(input.provider)?"provider":"invalid-response");
+    if(!visibleLength&&!toolCalls.length&&(rawContentLength>0||(stopReason as string)==='length'))throw new ChatError("O modelo não produziu uma resposta final aproveitável. Produza uma resposta visível a partir dos resultados já recebidos, sem reiniciar as leituras.","invalid-response");
+    if (!visibleLength && !toolCalls.length) throw new ChatError(isSolarCloudProvider(input.provider)?SOLAR_CLOUD_BUSY_MESSAGE:"O provedor não devolveu nenhuma resposta visível. Tente outro modelo ou outro esforço.", isSolarCloudProvider(input.provider)?"provider":"invalid-response");
     return { stopReason, tokens:generatedTokens, toolCalls };
   } catch (error) {
-    if (input.signal.aborted) throw new ChatError("La génération a été interrompue.", "interrupted");
+    if (input.signal.aborted) throw new ChatError("A geração foi interrompida.", "interrupted");
     if (error instanceof ChatError) throw error;
-    const detail = error instanceof Error && error.message ? ` Détail : ${error.message}` : "";
-    throw new ChatError(`Le flux de réponse a été interrompu.${detail}`, "network");
+    const detail = error instanceof Error && error.message ? ` Detalhe: ${error.message}` : "";
+    throw new ChatError(`O fluxo de resposta foi interrompido.${detail}`, "network");
   } finally { input.signal.removeEventListener("abort", cancelReader); void reader.cancel().catch(() => {}); reader.releaseLock(); }
 }

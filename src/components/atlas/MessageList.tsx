@@ -37,17 +37,17 @@ export function MessageList({ mascot,agentName,onChoice,disabled,messages, statu
       {message.connectionRequest&&<ConnectionRequest messageId={message.id} {...message.connectionRequest}/>}
       {message.compacting&&<CompactingContext/>}
       {message.error && message.error.trim()!==message.text.trim() && <small className="atlas-message-error" role="status">{readableMissionText(message.error)}</small>}
-      {me && index === messages.length - 1 && <small className="atlas-delivery">{busy ? "Lu" : "Distribué"}</small>}
+      {me && index === messages.length - 1 && <small className="atlas-delivery">{busy ? "Lu" : "Distribuído"}</small>}
     </div>; })}
-    {busy&&!streamingText&&messages.at(-2)?.role==='user'&&<div className="atlas-row atlas-message-row" data-role="atlas"><div className="atlas-message-bubble">Demande reçue.</div></div>}
-    {toolActivity && busy ? <ToolActivity mascot={mascot} activity={toolActivity} phase={toolActivityPhase} tool={toolActivityTool}/> : busy && !streamingText && !messages.some(message=>message.compacting) && <div role="status" aria-label={status === "working" ? `${agentName??"Atlas"} utilise un outil` : `${agentName??"Atlas"} réfléchit`} className="atlas-typing conversation-activity"><AgentMascot kind={mascot} size={24} active busy/><AnimatedShinyText>{waitingLabel}</AnimatedShinyText></div>}
-    {busy&&streamingText&&(!toolActivity||toolActivityPhase!=='working')&&<span className="sr-only" role="status">Réponse en cours</span>}
+    {busy&&!streamingText&&messages.at(-2)?.role==='user'&&<div className="atlas-row atlas-message-row" data-role="atlas"><div className="atlas-message-bubble">Pedido recebido.</div></div>}
+    {toolActivity && busy ? <ToolActivity mascot={mascot} activity={toolActivity} phase={toolActivityPhase} tool={toolActivityTool}/> : busy && !streamingText && !messages.some(message=>message.compacting) && <div role="status" aria-label={status === "working" ? `${agentName??"Atlas"} usa uma ferramenta` : `${agentName??"Atlas"} reflete`} className="atlas-typing conversation-activity"><AgentMascot kind={mascot} size={24} active busy/><AnimatedShinyText>{waitingLabel}</AnimatedShinyText></div>}
+    {busy&&streamingText&&(!toolActivity||toolActivityPhase!=='working')&&<span className="sr-only" role="status">Resposta em andamento</span>}
     {children}
   </div></div>;
 }
 
 // Neutral presentation while the real request is pending; never a simulated tool log.
-const waitingLabels=['Réfléchit…','Prépare sa réponse…','Un instant…','Prend le temps de répondre…','Formule sa réponse…'];
+const waitingLabels=['Reflete…','Prepara sua resposta…','Um instante…','Leva um tempo para responder…','Formula sua resposta…'];
 function useWaitingLabel(enabled:boolean){
  const[index,setIndex]=useState(0);
  useEffect(()=>{setIndex(0);if(!enabled)return;let timer:ReturnType<typeof setTimeout>;let cancelled=false;const next=()=>{timer=setTimeout(()=>{if(cancelled)return;if(!document.hidden)setIndex(i=>(i+1+Math.floor(Math.random()*(waitingLabels.length-1)))%waitingLabels.length);next();},1100+Math.random()*1200);};next();return()=>{cancelled=true;clearTimeout(timer);};},[enabled]);

@@ -1,6 +1,6 @@
 import type { Effort } from "../../domain/types";
 
-export type PipelineStage = "Planification" | `Étape ${number}/${number}` | "Relecture critique" | "Brouillon 1/3" | "Brouillon 2/3" | "Brouillon 3/3" | "Fusion des brouillons" | "Réponse finale";
+export type PipelineStage = "Planejamento" | `Etapa ${number}/${number}` | "Revisão crítica" | "Rascunho 1/3" | "Rascunho 2/3" | "Rascunho 3/3" | "Fusão dos rascunhos" | "Resposta final";
 export interface PipelineStep { title: string; goal: string; }
 export interface PipelinePlan { steps: PipelineStep[]; }
 export interface PipelineRunner {
@@ -22,54 +22,54 @@ const reviewSchema = { type: "object", properties: { findings: { type: "array", 
 const draftSchema = { type: "object", properties: { response: { type: "string" }, approach: { type: "string" } }, required: ["response", "approach"], additionalProperties: false };
 function parsePlan(text: string): PipelinePlan {
   const json = text.match(/\{[\s\S]*\}/)?.[0];
-  if (!json) throw new Error("Le plan structuré produit par le modèle est invalide.");
+  if (!json) throw new Error("O plano estruturado produzido pelo modelo é inválido.");
   const value = JSON.parse(json) as PipelinePlan;
-  if (!Array.isArray(value.steps) || !value.steps.length) throw new Error("Le plan ne contient aucune étape.");
+  if (!Array.isArray(value.steps) || !value.steps.length) throw new Error("O plano não contém nenhuma etapa.");
   return { steps: value.steps.slice(0, 4).map(step => ({ title: String(step.title).slice(0, 120), goal: String(step.goal).slice(0, 600) })) };
 }
 function checkAbort(signal: AbortSignal) { if (signal.aborted) throw new DOMException("Pipeline interrompu", "AbortError"); }
-const planPrompt = (question: string) => `Décompose la demande en étapes de travail concises, nécessaires et ordonnées. Ne réponds pas à la demande. Réponds uniquement avec le JSON conforme au schéma. Demande :\n${question}`;
+const planPrompt = (question: string) => `Divida a solicitação em etapas de trabalho concisas, necessárias e ordenadas. Não responda à solicitação. Responda apenas com o JSON conforme o esquema. Solicitação:\n${question}`;
 
 export async function runPipeline(effort: Effort, runner: PipelineRunner, signal: AbortSignal): Promise<string> {
-  if (effort === "low") return runner.run({ stage: "Réponse finale", instruction: "Réponds directement à la demande.", signal, final: true });
+  if (effort === "low") return runner.run({ stage: "Resposta final", instruction: "Responda diretamente à solicitação.", signal, final: true });
   if (effort === "medium") {
     let plan: PipelinePlan;
     try {
-      const planText = await runner.run({ stage: "Planification", instruction: planPrompt("La demande complète est dans le contexte de conversation."), signal, format: planSchema });
+      const planText = await runner.run({ stage: "Planejamento", instruction: planPrompt("A solicitação completa está no contexto da conversa."), signal, format: planSchema });
       plan = parsePlan(planText);
     } catch {
       checkAbort(signal);
-      runner.onStage("Réponse finale");
-      return runner.run({ stage: "Réponse finale", instruction: "La planification structurée n’a pas abouti. Réponds directement à la demande, sans étape intermédiaire ni format JSON.", signal, final: true });
+      runner.onStage("Resposta final");
+      return runner.run({ stage: "Resposta final", instruction: "O planejamento estruturado não teve êxito. Responda diretamente à solicitação, sem etapa intermediária nem formato JSON.", signal, final: true });
     }
-    return runner.run({ stage: "Réponse finale", instruction: `Suis ce plan et réponds à la demande de l'utilisateur.\n${JSON.stringify(plan)}`, signal, final: true });
+    return runner.run({ stage: "Resposta final", instruction: `Siga este plano e responda à solicitação do usuário.\n${JSON.stringify(plan)}`, signal, final: true });
   }
-  runner.onStage("Planification");
-  const planText = await runner.run({ stage: "Planification", instruction: planPrompt("La demande complète est dans le contexte de conversation."), signal, format: planSchema });
+  runner.onStage("Planejamento");
+  const planText = await runner.run({ stage: "Planejamento", instruction: planPrompt("A solicitação completa está no contexto da conversa."), signal, format: planSchema });
   const plan = parsePlan(planText);
 
   if (effort === "ultra") {
     const drafts: string[] = [];
     for (let i = 0; i < 3; i++) {
       checkAbort(signal);
-      const stage = `Brouillon ${i + 1}/3` as PipelineStage; runner.onStage(stage);
-      drafts.push(await runner.run({ stage, instruction: `Produis un brouillon indépendant et complet pour répondre à la demande. Approche ${i + 1}. Réponds selon le schéma structuré.\nPlan de repère : ${JSON.stringify(plan)}`, signal, format: draftSchema }));
+      const stage = `Rascunho ${i + 1}/3` as PipelineStage; runner.onStage(stage);
+      drafts.push(await runner.run({ stage, instruction: `Produza um rascunho independente e completo para responder à solicitação. Abordagem ${i + 1}. Responda conforme o esquema estruturado.\nPlano de referência: ${JSON.stringify(plan)}`, signal, format: draftSchema }));
     }
-    runner.onStage("Fusion des brouillons");
-    const selected = await runner.run({ stage: "Fusion des brouillons", instruction: `Compare les trois brouillons, choisis le meilleur et fusionne leurs éléments utiles. Renvoie uniquement le JSON du schéma.\n${drafts.map((draft, i) => `Brouillon ${i + 1}:\n${draft}`).join("\n\n")}`, signal, format: mergeSchema });
-    runner.onStage("Relecture critique");
-    const draft = await runner.run({ stage: "Relecture critique", instruction: `Rédige un brouillon final à partir de la synthèse sélectionnée, puis formule une critique brève des éventuelles lacunes.\n${selected}`, signal });
-    const critique = await runner.run({ stage: "Relecture critique", instruction: `Critique ce brouillon pour en détecter erreurs, omissions et imprécisions. Réponds selon le schéma structuré :\n${draft}`, signal, format: reviewSchema });
-    return runner.run({ stage: "Réponse finale", instruction: `Fournis uniquement la réponse finale corrigée en tenant compte de cette critique.\nBrouillon : ${draft}\nCritique : ${critique}`, signal, final: true });
+    runner.onStage("Fusão dos rascunhos");
+    const selected = await runner.run({ stage: "Fusão dos rascunhos", instruction: `Compare os três rascunhos, escolha o melhor e funda os elementos úteis deles. Retorne apenas o JSON do esquema.\n${drafts.map((draft, i) => `Rascunho ${i + 1}:\n${draft}`).join("\n\n")}`, signal, format: mergeSchema });
+    runner.onStage("Revisão crítica");
+    const draft = await runner.run({ stage: "Revisão crítica", instruction: `Redija um rascunho final a partir da síntese selecionada e formule uma crítica breve das eventuais lacunas.\n${selected}`, signal });
+    const critique = await runner.run({ stage: "Revisão crítica", instruction: `Critique este rascunho para detectar erros, omissões e imprecisões. Responda conforme o esquema estruturado:\n${draft}`, signal, format: reviewSchema });
+    return runner.run({ stage: "Resposta final", instruction: `Forneça apenas a resposta final corrigida, levando em conta esta crítica.\nRascunho: ${draft}\nCrítica: ${critique}`, signal, final: true });
   }
 
   const results: string[] = [];
   for (let i = 0; i < plan.steps.length; i++) {
     checkAbort(signal);
-    const stage = `Étape ${i + 1}/${plan.steps.length}` as PipelineStage; runner.onStage(stage);
-    results.push(await runner.run({ stage, instruction: `Effectue uniquement cette étape. N'écris pas encore la réponse finale. Réponds selon le schéma structuré.\nÉtape : ${JSON.stringify(plan.steps[i])}\nRésultats antérieurs utiles : ${results.join("\n").slice(-5000)}`, signal, format: resultSchema }));
+    const stage = `Etapa ${i + 1}/${plan.steps.length}` as PipelineStage; runner.onStage(stage);
+    results.push(await runner.run({ stage, instruction: `Execute apenas esta etapa. Ainda não escreva a resposta final. Responda conforme o esquema estruturado.\nEtapa: ${JSON.stringify(plan.steps[i])}\nResultados anteriores úteis: ${results.join("\n").slice(-5000)}`, signal, format: resultSchema }));
   }
-  runner.onStage("Relecture critique");
-  const critique = await runner.run({ stage: "Relecture critique", instruction: `Relis ces résultats, repère contradictions, omissions ou erreurs et indique les corrections nécessaires selon le schéma structuré.\n${results.join("\n\n")}`, signal, format: reviewSchema });
-  return runner.run({ stage: "Réponse finale", instruction: `Rédige la réponse finale en appliquant cette relecture aux résultats utiles.\nRésultats : ${results.join("\n\n")}\nRelecture : ${critique}`, signal, final: true });
+  runner.onStage("Revisão crítica");
+  const critique = await runner.run({ stage: "Revisão crítica", instruction: `Releia estes resultados, identifique contradições, omissões ou erros e indique as correções necessárias conforme o esquema estruturado.\n${results.join("\n\n")}`, signal, format: reviewSchema });
+  return runner.run({ stage: "Resposta final", instruction: `Redija a resposta final aplicando esta revisão aos resultados úteis.\nResultados: ${results.join("\n\n")}\nRevisão: ${critique}`, signal, final: true });
 }

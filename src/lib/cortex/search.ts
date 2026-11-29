@@ -23,20 +23,20 @@ export function dominates(before:CortexCandidate,after:CortexCandidate){
 export function considerAlternative(task:CortexTask,candidate:CortexCandidate){
   const failures=candidate.checks.filter(check=>check.hardConstraint!==false&&check.status==='failed');
   if(!failures.length||!task.repairMemory?.noProgress)return;
-  const cause=sourceHash(failures.map(check=>`${id(check)}:${check.measurement!==undefined?'contrainte mesurée':stableDiagnostic(check.output).replace(/(observé|observed|actual)[^\n]*/gi,'$1 [valeur courante]').replace(/(\.[cm]?[jt]sx?|\.swift|\.rs):\d+(?::\d+)?/g,'$1:[ligne]').slice(0,700)}`).sort().join('\n'));
+  const cause=sourceHash(failures.map(check=>`${id(check)}:${check.measurement!==undefined?'restrição medida':stableDiagnostic(check.output).replace(/(observé|observado|observed|actual)[^\n]*/gi,'$1 [valor atual]').replace(/(\.[cm]?[jt]sx?|\.swift|\.rs):\d+(?::\d+)?/g,'$1:[ligne]').slice(0,700)}`).sort().join('\n'));
   const search=task.solutionSearch??={causes:{}};
   const state=search.causes[cause]??={observations:0,strategies:[]};state.observations++;
   if(state.observations<2||task.repairMemory.noProgress<2)return;
   const strategies=[
-    ['inspect','Réinspecte la source actuelle et la cible du contre-exemple avant toute édition; vérifie le chemin et le handler ou symbole responsable.'],
-    ['replace-symbol','Abandonne le patch textuel précédent. Reconstruis uniquement le symbole ou la plage responsable avec l’empreinte courante; préserve les parties vérifiées.'],
-    ['alternative','Le correctif local ne converge pas. Propose une implémentation plus simple du composant responsable, avec la même API et les mêmes critères; conserve les contraintes déjà réussies.'],
+    ['inspect','Reinspecione a fonte atual e o alvo do contraexemplo antes de qualquer edição; verifique o caminho e o handler ou símbolo responsável.'],
+    ['replace-symbol','Abandone o patch textual anterior. Reconstrua apenas o símbolo ou o intervalo responsável com a impressão atual; preserve as partes verificadas.'],
+    ['alternative','A correção local não converge. Proponha uma implementação mais simples do componente responsável, com a mesma API e os mesmos critérios; preserve as restrições já atendidas.'],
   ];
   const next=strategies.find(([strategy])=>!state.strategies.includes(strategy));
-  if(!next)return {exhausted:true,detail:'Trois stratégies de reprise ont été proposées pour le même contre-exemple; les actions observées n’ont pas apporté d’amélioration mesurée.'};
+  if(!next)return {exhausted:true,detail:'Três estratégias de retomada foram propostas para o mesmo contraexemplo; as ações observadas não trouxeram uma melhoria medida.'};
   state.strategies.push(next[0]);state.observations=0;
   search.active={cause,strategy:next[0],detail:next[1]};
   const keys=Object.keys(search.causes);while(keys.length>16)delete search.causes[keys.shift()!];
   return {exhausted:false,detail:next[1]};
 }
-export function searchContext(task:CortexTask){return task.solutionSearch?.active?`\nAPPROCHE ALTERNATIVE ${task.solutionSearch.active.strategy} : ${task.solutionSearch.active.detail}`:'';}
+export function searchContext(task:CortexTask){return task.solutionSearch?.active?`\nABORDAGEM ALTERNATIVA ${task.solutionSearch.active.strategy}: ${task.solutionSearch.active.detail}`:'';}

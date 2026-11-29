@@ -20,7 +20,7 @@ export async function evidenceDigest(calls:CortexToolCall[],context?:unknown):Pr
 export function watchOutcome(previous:{lastEvidenceDigest?:string;notifyOn?:'always'|'changes'},mission:{status:string;evidenceDigest?:string},at=new Date().toISOString()){
  if(mission.status!=='completed')return {notify:true,update:{lastCheckedAt:at}};
  if(previous.notifyOn!=='changes')return {notify:true,update:{lastCheckedAt:at,...(mission.evidenceDigest?{lastEvidenceDigest:mission.evidenceDigest}:{})}};
- if(!mission.evidenceDigest)return {notify:true,update:{lastCheckedAt:at},error:'Aucune source structurée attestée : comparaison des changements indisponible.'};
+ if(!mission.evidenceDigest)return {notify:true,update:{lastCheckedAt:at},error:'Nenhuma fonte estruturada confirmada: comparação das mudanças indisponível.'};
  const notify=previous.lastEvidenceDigest!==undefined&&previous.lastEvidenceDigest!==mission.evidenceDigest;
  return {notify,update:{lastCheckedAt:at,lastEvidenceDigest:mission.evidenceDigest,...(notify?{lastNotifiedAt:at}:{})}};
 }

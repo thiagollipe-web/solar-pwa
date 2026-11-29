@@ -13,12 +13,12 @@ export function solveVisual(report:RenderReport,constraints:VisualConstraint[]):
     const actual=element?.[constraint.property];const known=typeof actual==="number";
     const delta=known?Math.abs(actual-constraint.expected):undefined;const success=delta!==undefined&&delta<=constraint.tolerance;
     return {type:element?"visual":"structure",validatorId:`geometry:${constraint.id}`,validatorVersion:"1",success,status:success?"passed":"failed",measurement:delta,
-      qualityMetrics:delta===undefined?undefined:{absoluteError:delta},output:`${constraint.selector}.${constraint.property}: attendu ${constraint.expected} ±${constraint.tolerance}, observé ${known?actual:"élément absent"}.`,
-      counterexamples:success?[]:[element?`${constraint.selector}: ${constraint.property}=${String(actual)}, attendu=${constraint.expected}`:`DOM absent : ${constraint.selector}. Restaurer React/HTML avant toute correction CSS.`]};
+      qualityMetrics:delta===undefined?undefined:{absoluteError:delta},output:`${constraint.selector}.${constraint.property}: esperado ${constraint.expected} ±${constraint.tolerance}, observado ${known?actual:"elemento ausente"}.`,
+      counterexamples:success?[]:[element?`${constraint.selector}: ${constraint.property}=${String(actual)}, esperado=${constraint.expected}`:`DOM ausente: ${constraint.selector}. Restaure o React/HTML antes de qualquer correção de CSS.`]};
   });
 }
 export function inspectInteractions(report:RenderReport,options?:InspectionOptions):CortexVerification[]{
   if(!options?.interactions?.length)return [];
   const observed=report.interactions??[],success=observed.length===options.interactions.length&&observed.every(action=>action.success);
-  return [{type:"structure",validatorId:"interaction-trigger",validatorVersion:"1",status:success?"passed":"failed",success,output:success?"Les interactions demandées ont été déclenchées sur leurs cibles.":`Interaction absente ou non déclenchée : ${options.interactions.map(action=>action.selector).join(", ")}.`}];
+  return [{type:"structure",validatorId:"interaction-trigger",validatorVersion:"1",status:success?"passed":"failed",success,output:success?"As interações solicitadas foram acionadas em seus alvos.":`Interação ausente ou não acionada: ${options.interactions.map(action=>action.selector).join(", ")}.`}];
 }

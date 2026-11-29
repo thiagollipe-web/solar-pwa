@@ -8,9 +8,9 @@ export interface MissingDomTarget { selector:string; file?:string; expected?:Rec
  * A comma remains a CSS selector list (OR), not several mandatory elements. */
 export function missingDomTargets(checks:CortexVerification[]):MissingDomTarget[]{
   return checks.filter(check=>check.status==='failed'&&check.hardConstraint!==false).flatMap(check=>{
-    const list=check.output.match(/DOM requis\s*:\s*([^\n]+)/i)?.[1]?.trim().replace(/\.$/,'');
+    const list=check.output.match(/DOM (?:requis|necessário)\s*:\s*([^\n]+)/i)?.[1]?.trim().replace(/\.$/,'');
     if(list)return [{selector:list,file:check.file}];
-    const assertion=check.output.match(/attendu\s*(\{.*\}),\s*observé\s*(.*)/i);
+    const assertion=check.output.match(/(?:attendu|esperado)\s*(\{.*\}),\s*(?:observé|observado)\s*(.*)/i);
     if(assertion){
       try{
         const expected=JSON.parse(assertion[1]) as Record<string,unknown>;
@@ -20,7 +20,7 @@ export function missingDomTargets(checks:CortexVerification[]):MissingDomTarget[
         return [];
       }catch{/* Unknown diagnostic: leave its original check blocking. */}
     }
-    const absent=check.output.match(/^(.+?): attendu [^\n]*observé null/m);
+    const absent=check.output.match(/^(.+?): (?:attendu|esperado) [^\n]*(?:observé|observado) null/m);
     return absent?[{selector:absent[1],file:check.file}]:[];
   });
 }
@@ -39,8 +39,8 @@ export function domSourceExcerpt(path:string,source:string,maximum=2200){
   }
   // A minified line must not disappear. It is explicitly partial, not an
   // invented complete line suitable for replaceRange without a fresh read.
-  if(!excerpt)excerpt=`${start+1}: ${lines[start].slice(0,maximum-100)}\n[Extrait seulement : ligne tronquée; lire avant édition.]\n`;
-  return `${path} #${sourceHash(source)} (${lines.length} lignes)\n${start?'[Début omis; lignes originales conservées.]\n':''}${excerpt}${end<lines.length?'[Extrait seulement : suite omise; readFileRange pour la zone utile.]':''}`;
+  if(!excerpt)excerpt=`${start+1}: ${lines[start].slice(0,maximum-100)}\n[Somente trecho: linha truncada; leia antes de editar.]\n`;
+  return `${path} #${sourceHash(source)} (${lines.length} linhas)\n${start?'[Início omitido; linhas originais preservadas.]\n':''}${excerpt}${end<lines.length?'[Somente trecho: restante omitido; readFileRange para a área útil.]':''}`;
 }
 
 export function domRepairFiles(targets:MissingDomTarget[],changes:AgentFileChange[],projectFiles:string[]){

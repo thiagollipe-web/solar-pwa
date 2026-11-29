@@ -5,7 +5,7 @@ import type {CortexToolCall} from '../../lib/cortex/tool-runtime';
 export function remainingJobBudget(job:AgentJob){
  const used=job.usage;
  const budget={maxModelCalls:Math.max(0,(job.budgets.maxModelCalls??job.profile.budget?.maxModelCalls??24)-used.modelCalls),maxTokens:Math.max(0,(job.budgets.maxTokens??job.profile.budget?.maxTokens??500000)-used.inputTokens-used.outputTokens),maxToolCalls:Math.max(0,job.budgets.maxToolCalls-used.toolCalls)};
- if(!budget.maxModelCalls||!budget.maxTokens)throw new JobBlocked('model-budget','Budget modèle de cette tâche atteint ; résultats conservés.');
+ if(!budget.maxModelCalls||!budget.maxTokens)throw new JobBlocked('model-budget','Orçamento de modelo desta tarefa atingido; resultados preservados.');
  return budget;
 }
 export function restoredCalls(job:AgentJob,now=Date.now()){

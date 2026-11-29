@@ -26,23 +26,23 @@ export function readUsage(): UsageState {
   const raw = localStorage.getItem(key());
   if (!raw) return { version: 2, plan: verifiedPlan(), events: [] };
   const value = JSON.parse(raw);
-  if (![1, 2].includes(value.version) || !Object.hasOwn(SOLAR_PLANS,value.plan) || !Array.isArray(value.events) || value.events.some((e: UsageEvent) => !e || typeof e.id !== "string" || !Number.isFinite(e.at) || typeof e.local !== "boolean" || (e.solar!==undefined&&typeof e.solar!=='boolean') || (value.version === 2 && (!Number.isFinite(e.tokens) || e.tokens < 0)))) throw new Error("Le suivi d’utilisation est illisible. Le stockage local doit être restauré avant de continuer.");
+  if (![1, 2].includes(value.version) || !Object.hasOwn(SOLAR_PLANS,value.plan) || !Array.isArray(value.events) || value.events.some((e: UsageEvent) => !e || typeof e.id !== "string" || !Number.isFinite(e.at) || typeof e.local !== "boolean" || (e.solar!==undefined&&typeof e.solar!=='boolean') || (value.version === 2 && (!Number.isFinite(e.tokens) || e.tokens < 0)))) throw new Error("O acompanhamento de uso está ilegível. O armazenamento local precisa ser restaurado antes de continuar.");
   // Previous records count requests, not tokens. Preserve events without inventing tokens or paid rights.
   const state: UsageState = { version: 2, plan: verifiedPlan(), events: value.version === 1 ? [] : value.events };
   return { ...state, events: usageSnapshot(state).events };
 }
 function writeUsage(state: UsageState) { localStorage.setItem(key(), JSON.stringify(state)); window.dispatchEvent(new Event("solar-usage-change")); }
-export function setPreviewPlan(_plan: SolarPlan): never { throw Error("Les offres sont activées uniquement après confirmation de Stripe."); }
+export function setPreviewPlan(_plan: SolarPlan): never { throw Error("As ofertas são ativadas somente após a confirmação do Stripe."); }
 export function reserveUsage(state: UsageState, local: boolean, id: string, now = Date.now(), requested = 1,solar=false): UsageState {
   const snapshot = usageSnapshot(state, now);
-  if(solar&&!local&&snapshot.solarWeekly.remaining<1)throw Error('Ton usage Solar de la semaine est épuisé. Consulte Utilisation pour son renouvellement.');
+  if(solar&&!local&&snapshot.solarWeekly.remaining<1)throw Error('Seu uso do Solar na semana acabou. Consulte Utilização para a renovação.');
   return { ...state, events: [...snapshot.events, { id, at: now, local, tokens: local ? 0 : Math.min(solar?snapshot.solarWeekly.remaining:Infinity,Math.max(1, Math.ceil(requested))), pending: true,...(solar?{solar:true}:{}) }] };
 }
 const withLedgerLock = <T>(operation: () => T): Promise<T> => typeof navigator !== "undefined" && navigator.locks ? navigator.locks.request(key(), operation) : Promise.resolve(operation());
 export async function beginUsage(local: boolean, requested = 1,solar=false,metadata:Pick<UsageEvent,'providerId'|'modelId'|'conversationId'>={}) {
   const owner=currentAccountScope(),id = crypto.randomUUID();
   let reserved=Infinity;
-  try { await withLedgerLock(() => {if(owner!==currentAccountScope())throw Error("Compte Solar modifié.");const previous=readUsage();if(solar&&!local)reserved=Math.min(requested,usageSnapshot(previous).solarWeekly.remaining);const state = reserveUsage(previous, local, id, Date.now(), requested,solar); writeUsage({...state,events:state.events.map(e=>e.id===id?{...e,...metadata}:e)}); }); }
+  try { await withLedgerLock(() => {if(owner!==currentAccountScope())throw Error("Conta do Solar modificada.");const previous=readUsage();if(solar&&!local)reserved=Math.min(requested,usageSnapshot(previous).solarWeekly.remaining);const state = reserveUsage(previous, local, id, Date.now(), requested,solar); writeUsage({...state,events:state.events.map(e=>e.id===id?{...e,...metadata}:e)}); }); }
   catch (error) { if (local) return { reserved: Infinity, settle: async (_tokens: number | null, _estimated = false,_costUsd?:number,_costEstimated=false,_inputTokens?:number,_outputTokens?:number) => {} }; throw error; }
   let settled = false;
   return { reserved, settle: async (tokens: number | null, estimated = false,costUsd?:number,costEstimated=false,inputTokens?:number,outputTokens?:number) => {

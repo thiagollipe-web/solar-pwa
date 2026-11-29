@@ -23,8 +23,8 @@ export function verifyModuleExports(path: string, source: string): VerificationR
     if (match[5]) exported.add(match[5]);
   }
   const missing = [...exported].filter(name => !declared.has(name));
-  if (!missing.length) return [{ type: "structure", success: true, file: path, output: "Exports CommonJS/ES associés à des déclarations locales." }];
-  return missing.map(name => ({ type: "structure", success: false, file: path, output: `Export invalide : ${name} est exporté mais aucune déclaration locale correspondante n’existe. Définis ${name} puis conserve l’export compatible.` }));
+  if (!missing.length) return [{ type: "structure", success: true, file: path, output: "Exports CommonJS/ES associados a declarações locais." }];
+  return missing.map(name => ({ type: "structure", success: false, file: path, output: `Export inválido: ${name} é exportado, mas não existe nenhuma declaração local correspondente. Defina ${name} e mantenha o export compatível.` }));
 }
 
 export async function verifyStagedChanges(changes: AgentFileChange[], context: SelectedProjectContext, projectFiles: string[], signal: AbortSignal): Promise<VerificationResult[]> {
@@ -33,17 +33,17 @@ export async function verifyStagedChanges(changes: AgentFileChange[], context: S
   for (const change of changes) {
     signal.throwIfAborted();
     if (change.after.includes("<<<<<<< ") || change.after.includes("=======\n") && change.after.includes(">>>>>>> ")) {
-      results.push({ type: "structure", success: false, file: change.path, output: "Marqueurs de conflit présents." });
+      results.push({ type: "structure", success: false, file: change.path, output: "Marcadores de conflito presentes." });
       continue;
     }
     if (change.path.endsWith(".json")) {
       try { JSON.parse(change.after); results.push({ type: "syntax", success: true, file: change.path, output: "JSON valide." }); }
-      catch (error) { results.push({ type: "syntax", success: false, file: change.path, output: error instanceof Error ? error.message : "JSON invalide." }); }
+      catch (error) { results.push({ type: "syntax", success: false, file: change.path, output: error instanceof Error ? error.message : "JSON inválido." }); }
     } else if (sourcePattern.test(change.path)) {
       const parser = await import("@babel/parser");
       try {
         parser.parse(change.after, { sourceType: "unambiguous", plugins: ["typescript", "jsx", "decorators-legacy"], errorRecovery: false });
-        results.push({ type: "syntax", success: true, file: change.path, output: "Syntaxe JavaScript/TypeScript analysée." });
+        results.push({ type: "syntax", success: true, file: change.path, output: "Sintaxe JavaScript/TypeScript analisada." });
       } catch (error) {
         const issue = error as Error & { loc?: { line: number; column:number } };
         const line=issue.loc?.line,column=issue.loc?.column===undefined?undefined:issue.loc.column+1;
@@ -55,15 +55,15 @@ export async function verifyStagedChanges(changes: AgentFileChange[], context: S
         const mode=importMode(change.path,match[0],packageType),resolution=resolveLocalImport(change.path,match[1],files,mode);
         if (resolution.target) continue;
         const nearby=nearbyLocalImports(change.path,match[1],files,mode);
-        results.push({ type: "imports", success: false, file: change.path, output: `Import local introuvable : ${match[1]}. Importeur : ${change.path}; mode ${mode}; résolutions tentées : ${resolution.attempted.join(', ')}.${nearby.length?` Fichiers présents mais non résolus : ${nearby.map(item=>`${item.path} (import explicite ${item.specifier})`).join(', ')}. Vérifier également leurs exports.`:''}` });
+        results.push({ type: "imports", success: false, file: change.path, output: `Import local não encontrado: ${match[1]}. Importador: ${change.path}; modo ${mode}; resoluções tentadas: ${resolution.attempted.join(', ')}.${nearby.length?` Arquivos presentes, mas não resolvidos: ${nearby.map(item=>`${item.path} (import explícito ${item.specifier})`).join(', ')}. Verifique também os exports deles.`:''}` });
       }
-      if (!results.some(result => result.file === change.path && result.type === "imports" && !result.success)) results.push({ type: "imports", success: true, file: change.path, output: "Imports relatifs présents dans l’index." });
+      if (!results.some(result => result.file === change.path && result.type === "imports" && !result.success)) results.push({ type: "imports", success: true, file: change.path, output: "Imports relativos presentes no índice." });
       results.push(...verifyModuleExports(change.path, change.after));
     } else if (/\.html?$/i.test(change.path)) {
       const scripts=[...change.after.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)].filter(match=>!/(?:\bsrc\s*=|\btype\s*=\s*["']?(?:application\/(?:json|ld\+json)|importmap))/i.test(match[1]));
-      if(scripts.length){const parser=await import("@babel/parser");for(const script of scripts){try{parser.parse(script[2],{sourceType:"unambiguous",plugins:["jsx","typescript"],errorRecovery:false});results.push({type:"syntax",success:true,file:change.path,output:"Script HTML analysé."});}catch(error){const issue=error as Error&{loc?:{line:number;column:number}};const offset=change.after.slice(0,(script.index??0)+script[0].indexOf(script[2])).split("\n").length-1;const line=offset+(issue.loc?.line??1),column=(issue.loc?.column??0)+1;const lines=change.after.split("\n");results.push({type:"syntax",success:false,file:change.path,line,column,output:`${change.path}:${line}:${column} ${issue.message}\n${lines.slice(Math.max(0,line-2),line+1).map((part,i)=>`${Math.max(1,line-1)+i}: ${part.slice(0,220)}`).join("\n")}`});}}}
-      results.push({ type: "structure", success: true, file: change.path, output: "Fichier proposé dans les limites du projet." });
-    } else results.push({ type: "structure", success: true, file: change.path, output: "Fichier proposé dans les limites du projet." });
+      if(scripts.length){const parser=await import("@babel/parser");for(const script of scripts){try{parser.parse(script[2],{sourceType:"unambiguous",plugins:["jsx","typescript"],errorRecovery:false});results.push({type:"syntax",success:true,file:change.path,output:"Script HTML analisado."});}catch(error){const issue=error as Error&{loc?:{line:number;column:number}};const offset=change.after.slice(0,(script.index??0)+script[0].indexOf(script[2])).split("\n").length-1;const line=offset+(issue.loc?.line??1),column=(issue.loc?.column??0)+1;const lines=change.after.split("\n");results.push({type:"syntax",success:false,file:change.path,line,column,output:`${change.path}:${line}:${column} ${issue.message}\n${lines.slice(Math.max(0,line-2),line+1).map((part,i)=>`${Math.max(1,line-1)+i}: ${part.slice(0,220)}`).join("\n")}`});}}}
+      results.push({ type: "structure", success: true, file: change.path, output: "Arquivo proposto dentro dos limites do projeto." });
+    } else results.push({ type: "structure", success: true, file: change.path, output: "Arquivo proposto dentro dos limites do projeto." });
   }
   // Inspect only concrete named imports whose target is part of the staged
   // transaction. A path that exists is not proof that its named export exists.
@@ -80,7 +80,7 @@ export async function verifyStagedChanges(changes: AgentFileChange[], context: S
       if(!explicitExports.length||/\bexport\s*\*/.test(targetSource))continue;
       for(const part of match[1].split(',')){
         const name=part.trim().split(/\s+as\s+/i)[0];
-        if(/^[A-Za-z_$][\w$]*$/.test(name)&&!explicitExports.includes(name))results.push({type:'imports',success:false,file:change.path,output:`Contrat de module : ${change.path} importe ${name} depuis ${target}, mais ce module n'exporte pas ce nom.`});
+        if(/^[A-Za-z_$][\w$]*$/.test(name)&&!explicitExports.includes(name))results.push({type:'imports',success:false,file:change.path,output:`Contrato de módulo: ${change.path} importa ${name} de ${target}, mas este módulo não exporta esse nome.`});
       }
     }
     for(const match of change.after.matchAll(/\b(?:const|let|var)\s*\{([^}]+)\}\s*=\s*require\s*\(\s*['"](\.{1,2}\/[^'"]+)['"]\s*\)/g)){
@@ -93,10 +93,10 @@ export async function verifyStagedChanges(changes: AgentFileChange[], context: S
         const explicitObject=targetSource.match(/\bmodule\.exports\s*=\s*\{([^}]*)\}/);
         const escaped=name.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
         const hasExport=new RegExp(`\\bexports\\.${escaped}\\s*=|\\bexport\\s+(?:(?:async\\s+)?function|class|const|let|var)\\s+${escaped}\\b`).test(targetSource)||Boolean(explicitObject&&new RegExp(`(?:^|,)\\s*${escaped}\\s*(?:[:,]|$)`).test(explicitObject[1]));
-        if(explicitObject&&!hasExport)results.push({type:'imports',success:false,file:change.path,output:`Contrat de module : ${change.path} importe ${name} depuis ${target}, mais le module cible ne l'exporte pas dans son objet module.exports.`});
+        if(explicitObject&&!hasExport)results.push({type:'imports',success:false,file:change.path,output:`Contrato de módulo: ${change.path} importa ${name} de ${target}, mas o módulo de destino não o exporta em seu objeto module.exports.`});
         const reciprocal=new RegExp(`\\b(?:const|let|var)\\s*\\{[^}]*\\b${name}\\b[^}]*\\}\\s*=\\s*require\\s*\\(\\s*['"]([^'"]+)['"]\\s*\\)`);
         const back=targetSource.match(reciprocal);
-        if(back&&resolveLocalImport(target,back[1],files,importMode(target,back[0])).target===change.path&&explicitObject?.[1].includes(name))results.push({type:'imports',success:false,file:change.path,output:`Import circulaire de ${name} entre ${change.path} et ${target} : les deux modules se réexportent mutuellement avant l'initialisation. Déplace la déclaration réelle dans un seul module et réexporte-la depuis l'autre.`});
+        if(back&&resolveLocalImport(target,back[1],files,importMode(target,back[0])).target===change.path&&explicitObject?.[1].includes(name))results.push({type:'imports',success:false,file:change.path,output:`Import circular de ${name} entre ${change.path} e ${target}: os dois módulos se reexportam mutuamente antes da inicialização. Mova a declaração real para um só módulo e reexporte-a a partir do outro.`});
       }
     }
   }
@@ -105,8 +105,8 @@ export async function verifyStagedChanges(changes: AgentFileChange[], context: S
   // an unrelated rollback of an otherwise useful multi-file repair.
   const failedImportFiles=new Set(results.filter(result=>result.type==='imports'&&!result.success).map(result=>result.file));
   for(let index=results.length-1;index>=0;index--)if(results[index].type==='imports'&&results[index].success&&failedImportFiles.has(results[index].file))results.splice(index,1);
-  if (!changes.length) results.push({ type: "structure", success: true, output: "Aucun changement de fichier proposé." });
-  if (context.estimatedTokens > context.budget) results.push({ type: "structure", success: false, output: "Budget de contexte dépassé." });
+  if (!changes.length) results.push({ type: "structure", success: true, output: "Nenhuma mudança de arquivo proposta." });
+  if (context.estimatedTokens > context.budget) results.push({ type: "structure", success: false, output: "Orçamento de contexto excedido." });
   return results;
 }
 
@@ -114,10 +114,10 @@ export function summarizeVerification(results: VerificationResult[]): AgentError
   const failures = results.filter(result => !result.success);
   if (!failures.length) return null;
   const first = failures[0];
-  return { primaryError: first.output.slice(0, 500), file: first.file, line: first.line, relatedErrors: failures.slice(1, 5).map(result => `${result.file ?? "Projet"}: ${result.output.slice(0, 250)}`) };
+  return { primaryError: first.output.slice(0, 500), file: first.file, line: first.line, relatedErrors: failures.slice(1, 5).map(result => `${result.file ?? "Projeto"}: ${result.output.slice(0, 250)}`) };
 }
 
 export function repairFeedback(error: AgentErrorSummary, context: SelectedProjectContext, changes: AgentFileChange[] = []) {
   const source = error.file ? changes.find(change => change.path === error.file)?.after ?? context.files.find(file => file.path === error.file)?.content : undefined;
-  return `Le changement préparé a échoué à la vérification.\nErreur principale : ${error.primaryError}\nFichier : ${error.file ?? "inconnu"}${error.line ? `:${error.line}` : ""}\nErreurs liées : ${error.relatedErrors.join(" ; ") || "aucune"}\nContexte ciblé :\n${source?.slice(0, 5000) ?? "Consulte le fichier concerné si nécessaire."}\nCorrige uniquement cette cause. Renvoie des actions structurées, de préférence patchFile. Aucune commande shell.`;
+  return `A mudança preparada falhou na verificação.\nErro principal: ${error.primaryError}\nArquivo: ${error.file ?? "desconhecido"}${error.line ? `:${error.line}` : ""}\nErros relacionados: ${error.relatedErrors.join(" ; ") || "nenhum"}\nContexto direcionado:\n${source?.slice(0, 5000) ?? "Consulte o arquivo em questão, se necessário."}\nCorrija apenas esta causa. Envie ações estruturadas, de preferência patchFile. Nenhum comando shell.`;
 }
